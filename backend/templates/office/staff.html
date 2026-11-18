@@ -1,0 +1,26 @@
+{% extends "office/base.html" %}
+{% block title %}Staff{% endblock %}
+{% block content %}
+<div class="my-6 flex justify-between">
+  <h4 class="mb-0 font-medium">Records personnel</h4>
+  <a class="ti-btn ti-btn-primary-full" href="{% url 'office:staff-create' %}">Add staff</a>
+</div>
+<div class="box">
+  <div class="box-body !p-0">
+    <table class="table min-w-full">
+      <thead><tr class="border-b"><th class="text-start">Username</th><th class="text-start">Name</th><th class="text-start">Employee ID</th><th class="text-start">Role</th></tr></thead>
+      <tbody>
+        {% for person in staff_members %}
+        <tr class="border-b">
+          <td>{{ person.username }}</td>
+          <td>{{ person.get_full_name|default:"—" }}</td>
+          <td>{{ person.profile.employee_id|default:"—" }}</td>
+          <td>{{ person.get_role_display }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="4" class="p-4">No staff accounts.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "office/includes/pagination.html" %}
+</div>
+{% endblock %}

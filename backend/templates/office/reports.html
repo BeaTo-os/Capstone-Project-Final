@@ -1,0 +1,34 @@
+{% extends "office/base.html" %}
+{% load office_extras %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="my-6"><h4 class="mb-0 font-medium">Processing reports</h4></div>
+<div class="grid grid-cols-12 gap-x-6">
+  <div class="xl:col-span-7 col-span-12">
+    <div class="box">
+      <div class="box-header"><div class="box-title">Volume by document type</div></div>
+      <div class="box-body"><div id="typeChart"></div></div>
+    </div>
+  </div>
+  <div class="xl:col-span-5 col-span-12">
+    <div class="box">
+      <div class="box-header"><div class="box-title">Status totals</div></div>
+      <div class="box-body">
+        <p>Total requests: <strong>{{ total_requests }}</strong></p>
+        {% for key, label in status_counts.items %}
+        <p>{{ key|status_label }}: <strong>{{ label }}</strong></p>
+        {% empty %}<p>No data yet.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+  new ApexCharts(document.querySelector("#typeChart"), {
+    chart: { type: "donut", height: 320 },
+    series: {{ chart_counts|safe }},
+    labels: {{ chart_labels|safe }}
+  }).render();
+</script>
+{% endblock %}

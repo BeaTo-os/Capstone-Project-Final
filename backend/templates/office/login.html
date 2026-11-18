@@ -1,0 +1,57 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-nav-layout="vertical" class="light" data-header-styles="light" data-menu-styles="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In | Records Office</title>
+  <link rel="icon" href="{% static 'valex/images/brand-logos/favicon.ico' %}">
+  <script src="{% static 'valex/js/authentication-main.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'valex/css/style.css' %}">
+  <link rel="stylesheet" href="{% static 'valex/libs/simplebar/simplebar.min.css' %}">
+  <link rel="stylesheet" href="{% static 'valex/libs/remixicon/fonts/remixicon.css' %}">
+</head>
+<body class="bg-white dark:!bg-bodybg">
+  <div class="container">
+    <div class="grid grid-cols-12 authentication authentication-basic items-center h-full text-defaultsize text-defaulttextcolor">
+      <div class="xxl:col-span-4 xl:col-span-4 lg:col-span-4 md:col-span-3 sm:col-span-2"></div>
+      <div class="xxl:col-span-4 xl:col-span-4 lg:col-span-4 md:col-span-6 sm:col-span-8 col-span-12">
+        <div class="my-[2.5rem] flex justify-center">
+          <img src="{% static 'valex/images/brand-logos/desktop-logo.png' %}" alt="logo" class="desktop-logo">
+        </div>
+        <div class="box">
+          <div class="box-body !p-[3rem]">
+            <p class="h5 font-semibold mb-2 text-center">Records Office Sign In</p>
+            <p class="mb-4 text-[#8c9097] opacity-[0.7] font-normal text-center">Staff and administrators only</p>
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger mb-3">{{ form.non_field_errors.0 }}</div>
+            {% endif %}
+            {% if messages %}
+              {% for message in messages %}
+              <div class="alert alert-danger mb-3">{{ message }}</div>
+              {% endfor %}
+            {% endif %}
+            <form method="post">
+              {% csrf_token %}
+              <div class="grid grid-cols-12 gap-y-4">
+                <div class="xl:col-span-12 col-span-12">
+                  <label class="form-label text-default" for="id_username">User Name</label>
+                  {{ form.username }}
+                </div>
+                <div class="xl:col-span-12 col-span-12">
+                  <label class="form-label text-default" for="id_password">Password</label>
+                  {{ form.password }}
+                </div>
+                <div class="xl:col-span-12 col-span-12 grid">
+                  <button type="submit" class="ti-btn ti-btn-lg bg-primary !border-0 text-white !font-medium">Sign In</button>
+                </div>
+              </div>
+            </form>
+            <p class="text-[0.75rem] text-[#8c9097] mt-4 text-center">Students should use the Flutter mobile app.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

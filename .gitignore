@@ -1,0 +1,32 @@
+# Python
+backend/venv/
+**/__pycache__/
+*.py[cod]
+*.sqlite3
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Secrets and uploads
+backend/.env
+backend/media/
+backend/staticfiles/
+
+# Valex vendor assets are copied locally (see docs/installation-and-apk.md)
+backend/static/valex/
+
+# Flutter
+mobile/.dart_tool/
+mobile/.flutter-plugins-dependencies
+mobile/.pub-cache/
+mobile/.pub/
+mobile/build/
+mobile/coverage/
+mobile/.idea/
+mobile/*.iml
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.cursor/

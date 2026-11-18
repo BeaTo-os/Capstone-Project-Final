@@ -1,0 +1,19 @@
+{% extends "office/base.html" %}
+{% block title %}Add staff{% endblock %}
+{% block content %}
+<div class="my-6"><h4 class="mb-0 font-medium">Create staff account</h4></div>
+<div class="box">
+  <div class="box-body">
+    <form method="post">{% csrf_token %}
+      {% for field in form %}
+      <div class="mb-3">
+        <label class="form-label">{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}<div class="text-danger text-sm">{{ field.errors.0 }}</div>{% endif %}
+      </div>
+      {% endfor %}
+      <button class="ti-btn ti-btn-primary-full">Save</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

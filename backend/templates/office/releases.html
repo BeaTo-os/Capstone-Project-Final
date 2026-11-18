@@ -1,0 +1,24 @@
+{% extends "office/base.html" %}
+{% block title %}Release records{% endblock %}
+{% block content %}
+<div class="my-6"><h4 class="mb-0 font-medium">Release records</h4></div>
+<div class="box">
+  <div class="box-body !p-0">
+    <table class="table min-w-full">
+      <thead><tr class="border-b"><th class="text-start">Request</th><th class="text-start">Recipient</th><th class="text-start">Method</th><th class="text-start">Released by</th><th class="text-start">Date</th></tr></thead>
+      <tbody>
+        {% for item in releases %}
+        <tr class="border-b">
+          <td><a class="text-primary" href="{% url 'office:request-detail' item.request_id %}">{{ item.request.request_number }}</a></td>
+          <td>{{ item.recipient_name }}</td>
+          <td>{{ item.get_delivery_method_display }}</td>
+          <td>{{ item.released_by|default:"—" }}</td>
+          <td>{{ item.released_at|date:"M d, Y H:i" }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="5" class="p-4">No releases recorded.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "office/includes/pagination.html" %}
+</div>
+{% endblock %}

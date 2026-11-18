@@ -1,0 +1,103 @@
+{% extends "office/base.html" %}
+{% load office_extras %}
+{% block title %}{{ document_request.request_number }}{% endblock %}
+{% block content %}
+<div class="my-6 page-header-breadcrumb">
+  <h4 class="mb-0 text-defaulttextcolor font-medium">{{ document_request.request_number }}</h4>
+  <p class="text-textmuted mb-0">{{ document_request.document_type.name }} · <span class="badge {{ document_request.status|status_badge }}">{{ document_request.status|status_label }}</span></p>
+</div>
+<div class="grid grid-cols-12 gap-x-6">
+  <div class="xl:col-span-8 col-span-12">
+    <div class="box">
+      <div class="box-header"><div class="box-title">Student and request details</div></div>
+      <div class="box-body">
+        <p><strong>Student:</strong> {{ document_request.student.get_full_name|default:document_request.student.username }} ({{ document_request.student.profile.student_number|default:"—" }})</p>
+        <p><strong>Course:</strong> {{ document_request.student.profile.course|default:"—" }}</p>
+        <p><strong>Copies:</strong> {{ document_request.copies }}</p>
+        <p><strong>Purpose:</strong> {{ document_request.purpose }}</p>
+        <p><strong>Assigned to:</strong> {{ document_request.assigned_to|default:"Unassigned" }}</p>
+        {% if document_request.rejection_reason %}<p><strong>Rejection reason:</strong> {{ document_request.rejection_reason }}</p>{% endif %}
+      </div>
+    </div>
+    <div class="box">
+      <div class="box-header"><div class="box-title">Attachments</div></div>
+      <div class="box-body">
+        <ul>
+          {% for file in document_request.attachments.all %}
+          <li class="mb-2"><a class="text-primary" href="{{ file.file.url }}" target="_blank">{{ file.original_name }}</a> ({{ file.file_size }} bytes)</li>
+          {% empty %}
+          <li class="text-textmuted">No files uploaded yet.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    <div class="box">
+      <div class="box-header"><div class="box-title">History</div></div>
+      <div class="box-body !p-0">
+        <table class="table min-w-full">
+          <thead><tr class="border-b"><th class="text-start">When</th><th class="text-start">Change</th><th class="text-start">By</th><th class="text-start">Notes</th></tr></thead>
+          <tbody>
+            {% for row in document_request.history.all %}
+            <tr class="border-b">
+              <td>{{ row.created_at|date:"M d, Y H:i" }}</td>
+              <td>{{ row.from_status|status_label }} → {{ row.to_status|status_label }}</td>
+              <td>{{ row.performed_by|default:"—" }}</td>
+              <td>{{ row.notes }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="xl:col-span-4 col-span-12">
+    {% if document_request.status == status.SUBMITTED or document_request.status == status.UNDER_VERIFICATION %}
+    <div class="box">
+      <div class="box-header"><div class="box-title">Verification</div></div>
+      <div class="box-body">
+        {% if document_request.status == status.SUBMITTED %}
+        <form method="post" class="mb-3">{% csrf_token %}<input type="hidden" name="action" value="start_verification"><button class="ti-btn ti-btn-warning-full w-full">Start verification</button></form>
+        {% endif %}
+        <form method="post" class="mb-3">{% csrf_token %}{{ review_form.notes }}<input type="hidden" name="action" value="accept"><button class="ti-btn ti-btn-success-full w-full mt-2">Accept for processing</button></form>
+        <form method="post">{% csrf_token %}{{ reject_form.notes }}<input type="hidden" name="action" value="reject"><button class="ti-btn ti-btn-danger-full w-full mt-2">Reject</button></form>
+      </div>
+    </div>
+    {% endif %}
+    {% if document_request.status == status.FOR_PROCESSING %}
+    <div class="box">
+      <div class="box-header"><div class="box-title">Processing</div></div>
+      <div class="box-body">
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="mark_ready"><button class="ti-btn ti-btn-primary-full w-full">Mark ready for release</button></form>
+      </div>
+    </div>
+    {% endif %}
+    {% if document_request.status == status.READY_FOR_RELEASE %}
+    <div class="box">
+      <div class="box-header"><div class="box-title">Record release</div></div>
+      <div class="box-body">
+        <form method="post">{% csrf_token %}
+          <label class="form-label">Recipient</label>{{ release_form.recipient_name }}
+          <label class="form-label mt-2">Delivery method</label>{{ release_form.delivery_method }}
+          <label class="form-label mt-2">Notes</label>{{ release_form.notes }}
+          <input type="hidden" name="action" value="release">
+          <button class="ti-btn ti-btn-success-full w-full mt-3">Record release</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+    {% if document_request.status != status.RELEASED and document_request.status != status.REJECTED %}
+    <div class="box">
+      <div class="box-header"><div class="box-title">Assign staff</div></div>
+      <div class="box-body">
+        <form method="post">{% csrf_token %}
+          <label class="form-label">Staff</label>{{ assign_form.staff }}
+          <label class="form-label mt-2">Notes</label>{{ assign_form.notes }}
+          <input type="hidden" name="action" value="assign">
+          <button class="ti-btn ti-btn-primary-full w-full mt-3">Assign</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
