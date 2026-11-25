@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Equipment Categories{% endblock %}
+
+{% block content %}
+  <div class="my-6">
+    <h4 class="mb-0 font-semibold text-lg">Equipment Categories</h4>
+    <p class="text-xs text-textmuted mb-0">Manage item types used across university laboratories and offices.</p>
+  </div>
+
+  <div class="grid grid-cols-12 gap-x-6">
+    <div class="xl:col-span-8 col-span-12">
+      <div class="box">
+        <div class="box-body !p-0">
+          <div class="table-responsive">
+            <table class="table whitespace-nowrap min-w-full">
+              <thead>
+                <tr class="border-b border-defaultborder">
+                  <th class="text-start">Code</th>
+                  <th class="text-start">Name</th>
+                  <th class="text-start">Items</th>
+                  <th class="text-start">Status</th>
+                  {% if user.is_admin_role %}<th class="text-end">Action</th>{% endif %}
+                </tr>
+              </thead>
+              <tbody>
+                {% for cat in categories %}
+                  <tr class="border-b border-defaultborder">
+                    <td class="font-mono font-semibold">{{ cat.code }}</td>
+                    <td>
+                      <div class="font-medium">{{ cat.name }}</div>
+                      {% if cat.description %}<div class="text-[11px] text-textmuted">{{ cat.description|truncatechars:60 }}</div>{% endif %}
+                    </td>
+                    <td>{{ cat.item_count }}</td>
+                    <td>
+                      {% if cat.is_active %}<span class="badge bg-success/10 text-success">Active</span>
+                      {% else %}<span class="badge bg-danger/10 text-danger">Inactive</span>{% endif %}
+                    </td>
+                    {% if user.is_admin_role %}
+                      <td class="text-end">
+                        <div class="inline-flex gap-1">
+                          <a href="?edit={{ cat.pk }}" class="ti-btn ti-btn-sm ti-btn-light">Edit</a>
+                          <form method="post" action="{% url 'web:category_toggle' cat.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="ti-btn ti-btn-sm ti-btn-light">{% if cat.is_active %}Disable{% else %}Enable{% endif %}</button>
+                          </form>
+                        </div>
+                      </td>
+                    {% endif %}
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="5" class="text-center py-6 text-xs text-textmuted">No categories created yet.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {% if user.is_admin_role %}
+      <div class="xl:col-span-4 col-span-12">
+        <div class="box">
+          <div class="box-header"><h4 class="box-title mb-0">{% if edit_instance %}Edit Category{% else %}Add Category{% endif %}</h4></div>
+          <div class="box-body">
+            <form method="post" class="space-y-3">
+              {% csrf_token %}
+              {% if edit_instance %}<input type="hidden" name="category_id" value="{{ edit_instance.pk }}">{% endif %}
+              {% for field in form %}
+                <div>
+                  <label class="form-label text-xs font-medium">{{ field.label }}</label>
+                  {{ field }}
+                  {% if field.errors %}<p class="text-xs text-danger mt-1">{{ field.errors|join:", " }}</p>{% endif %}
+                </div>
+              {% endfor %}
+              <div class="flex gap-2">
+                <button type="submit" class="ti-btn ti-btn-primary-full w-full">Save Category</button>
+                {% if edit_instance %}<a href="{% url 'web:categories' %}" class="ti-btn ti-btn-light">Cancel</a>{% endif %}
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

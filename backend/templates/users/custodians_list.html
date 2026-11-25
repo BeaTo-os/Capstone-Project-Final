@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Custodians &amp; Admins{% endblock %}
+
+{% block content %}
+  <div class="md:flex block items-center justify-between my-6 page-header-breadcrumb">
+    <div>
+      <h4 class="mb-0 font-semibold text-lg">Custodians &amp; Administrators</h4>
+      <p class="mt-0.5 mb-0 text-textmuted text-xs">Manage laboratory custodians, assigned offices/labs, and system administrators.</p>
+    </div>
+    <a href="{% url 'web:user_create' %}?role=CUSTODIAN" class="ti-btn ti-btn-primary-full !py-1.5 !px-3 text-xs">
+      <i class="fe fe-user-plus me-1"></i> Add Custodian / Admin
+    </a>
+  </div>
+
+  <div class="box">
+    <div class="box-body">
+      <form method="get" class="grid grid-cols-12 gap-3 items-end">
+        <div class="md:col-span-6 col-span-12">
+          <label class="form-label text-xs font-medium">Search</label>
+          <input type="text" name="q" value="{{ filters.q }}" class="form-control" placeholder="Name, username, university ID, department...">
+        </div>
+        <div class="md:col-span-4 col-span-8">
+          <label class="form-label text-xs font-medium">Role</label>
+          <select name="role" class="form-select">
+            <option value="">All Staff Roles</option>
+            <option value="CUSTODIAN" {% if filters.role == "CUSTODIAN" %}selected{% endif %}>Custodian</option>
+            <option value="ADMINISTRATOR" {% if filters.role == "ADMINISTRATOR" %}selected{% endif %}>Administrator</option>
+          </select>
+        </div>
+        <div class="md:col-span-2 col-span-4 flex gap-1">
+          <button type="submit" class="ti-btn ti-btn-primary-full w-full text-xs">Filter</button>
+          <a href="{% url 'web:custodians_list' %}" class="ti-btn ti-btn-light text-xs"><i class="fe fe-x"></i></a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="box-body !p-0">
+      <div class="table-responsive">
+        <table class="table whitespace-nowrap min-w-full">
+          <thead>
+            <tr class="border-b border-defaultborder">
+              <th class="text-start">Staff Account</th>
+              <th class="text-start">Role</th>
+              <th class="text-start">Department</th>
+              <th class="text-start">Assigned Locations</th>
+              <th class="text-start">Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in page_obj %}
+              <tr class="border-b border-defaultborder">
+                <td>
+                  <a href="{% url 'web:user_detail' u.pk %}" class="font-semibold text-primary">{{ u.display_name }}</a>
+                  <div class="text-[11px] text-textmuted">@{{ u.username }} · {{ u.email }}</div>
+                </td>
+                <td><span class="badge bg-primary/10 text-primary">{{ u.get_role_display }}</span></td>
+                <td class="text-xs">{{ u.department|default:"—" }}</td>
+                <td class="text-xs">
+                  {% for loc in u.assigned_locations.all %}
+                    <span class="badge bg-light text-defaulttextcolor me-1">{{ loc.name }}</span>
+                  {% empty %}
+                    <span class="text-textmuted">{% if u.is_administrator %}All Locations{% else %}Unassigned{% endif %}</span>
+                  {% endfor %}
+                </td>
+                <td>
+                  {% if u.is_active %}<span class="badge bg-success/10 text-success">Active</span>
+                  {% else %}<span class="badge bg-danger/10 text-danger">Inactive</span>{% endif %}
+                </td>
+                <td class="text-end">
+                  <div class="inline-flex gap-1">
+                    <a href="{% url 'web:user_edit' u.pk %}" class="ti-btn ti-btn-sm ti-btn-light">Edit</a>
+                    {% if u.pk != request.user.pk %}
+                      <form method="post" action="{% url 'web:user_toggle_active' u.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="ti-btn ti-btn-sm {% if u.is_active %}ti-btn-danger-light{% else %}ti-btn-success-light{% endif %}">
+                          {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
+                        </button>
+                      </form>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="text-center py-8 text-xs text-textmuted">No custodian or administrator accounts found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include "partials/pagination.html" with page_obj=page_obj %}
+    </div>
+  </div>
+{% endblock %}

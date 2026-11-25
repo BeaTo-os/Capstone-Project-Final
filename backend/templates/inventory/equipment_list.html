@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}Equipment Inventory{% endblock %}
+
+{% block content %}
+  <div class="md:flex block items-center justify-between my-6 page-header-breadcrumb">
+    <div>
+      <h4 class="mb-0 text-defaulttextcolor font-semibold text-lg">Equipment Inventory</h4>
+      <p class="mt-0.5 mb-0 text-textmuted text-xs">Search, filter, inspect QR identifiers, and manage laboratory &amp; office assets.</p>
+    </div>
+    <div class="mt-2 md:mt-0 flex items-center gap-2">
+      <a href="{% url 'web:equipment_qr_lookup' %}" class="ti-btn ti-btn-light !py-1.5 !px-3 text-xs">
+        <i class="ri-qr-code-line me-1"></i> QR Lookup
+      </a>
+      <a href="{% url 'web:equipment_create' %}" class="ti-btn ti-btn-primary-full !py-1.5 !px-3 text-xs">
+        <i class="fe fe-plus me-1"></i> Add Equipment
+      </a>
+    </div>
+  </div>
+
+  <!-- Filter Card -->
+  <div class="box">
+    <div class="box-body">
+      <form method="get" class="grid grid-cols-12 gap-3 items-end">
+        <div class="xl:col-span-3 md:col-span-6 col-span-12">
+          <label class="form-label text-xs font-medium">Search</label>
+          <input type="text" name="q" value="{{ filters.q }}" class="form-control" placeholder="Name, asset code, serial, QR...">
+        </div>
+        <div class="xl:col-span-2 md:col-span-3 col-span-6">
+          <label class="form-label text-xs font-medium">Category</label>
+          <select name="category" class="form-select">
+            <option value="">All Categories</option>
+            {% for cat in categories %}
+              <option value="{{ cat.pk }}" {% if filters.category == cat.pk|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="xl:col-span-2 md:col-span-3 col-span-6">
+          <label class="form-label text-xs font-medium">Location</label>
+          <select name="location" class="form-select">
+            <option value="">All Locations</option>
+            {% for loc in locations %}
+              <option value="{{ loc.pk }}" {% if filters.location == loc.pk|stringformat:"s" %}selected{% endif %}>{{ loc.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="xl:col-span-2 md:col-span-4 col-span-6">
+          <label class="form-label text-xs font-medium">Condition</label>
+          <select name="condition" class="form-select">
+            <option value="">All Conditions</option>
+            {% for val, label in condition_choices %}
+              <option value="{{ val }}" {% if filters.condition == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="xl:col-span-2 md:col-span-4 col-span-6">
+          <label class="form-label text-xs font-medium">Availability</label>
+          <select name="status" class="form-select">
+            <option value="">All Statuses</option>
+            {% for val, label in status_choices %}
+              <option value="{{ val }}" {% if filters.status == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="xl:col-span-1 md:col-span-4 col-span-12 flex gap-1">
+          <button type="submit" class="ti-btn ti-btn-primary-full w-full !py-2 text-xs">Filter</button>
+          <a href="{% url 'web:equipment_list' %}" class="ti-btn ti-btn-light !py-2 text-xs" title="Reset"><i class="fe fe-x"></i></a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Table Card -->
+  <div class="box">
+    <div class="box-body !p-0">
+      <div class="table-responsive">
+        <table class="table whitespace-nowrap min-w-full">
+          <thead>
+            <tr class="border-b border-defaultborder">
+              <th class="text-start">Asset Code</th>
+              <th class="text-start">Equipment</th>
+              <th class="text-start">Category / Location</th>
+              <th class="text-start">Qty</th>
+              <th class="text-start">Condition</th>
+              <th class="text-start">Availability</th>
+              <th class="text-start">QR Code</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in page_obj %}
+              <tr class="border-b border-defaultborder">
+                <td class="font-semibold">
+                  <a href="{% url 'web:equipment_detail' item.pk %}" class="text-primary">{{ item.asset_code }}</a>
+                  {% if item.serial_number %}
+                    <div class="text-[11px] text-textmuted">SN: {{ item.serial_number }}</div>
+                  {% endif %}
+                </td>
+                <td>
+                  <div class="font-medium">{{ item.name }}</div>
+                  <div class="text-[11px] text-textmuted">{{ item.brand }} {{ item.model }}</div>
+                </td>
+                <td>
+                  <div class="text-xs font-medium">{{ item.category.name }}</div>
+                  <div class="text-[11px] text-textmuted">{{ item.location.full_label }}</div>
+                </td>
+                <td class="text-xs">{{ item.available_quantity }} / {{ item.total_quantity }}</td>
+                <td>{% include "partials/status_badge.html" with kind="condition" value=item.condition label=item.get_condition_display %}</td>
+                <td>{% include "partials/status_badge.html" with kind="equipment_status" value=item.status label=item.get_status_display %}</td>
+                <td>
+                  <span class="text-[11px] font-mono text-textmuted">{{ item.qr_identifier }}</span>
+                </td>
+                <td class="text-end">
+                  <div class="inline-flex gap-1">
+                    <a href="{% url 'web:equipment_detail' item.pk %}" class="ti-btn ti-btn-sm ti-btn-light" title="View Details"><i class="fe fe-eye"></i></a>
+                    <a href="{% url 'web:equipment_edit' item.pk %}" class="ti-btn ti-btn-sm ti-btn-light" title="Edit"><i class="fe fe-edit-2"></i></a>
+                    <a href="{% url 'web:equipment_qr_label' item.pk %}" class="ti-btn ti-btn-sm ti-btn-light" title="Print QR Label"><i class="ri-qr-code-line"></i></a>
+                  </div>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="8" class="text-center py-8 text-xs text-textmuted">
+                  No equipment items match your filters. <a href="{% url 'web:equipment_create' %}" class="text-primary underline">Register a new equipment item</a>.
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include "partials/pagination.html" with page_obj=page_obj %}
+    </div>
+  </div>
+{% endblock %}

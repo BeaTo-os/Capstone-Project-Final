@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Audit Logs{% endblock %}
+
+{% block content %}
+  <div class="md:flex block items-center justify-between my-6 page-header-breadcrumb">
+    <div>
+      <h4 class="mb-0 font-semibold text-lg">Transaction History &amp; Audit Logs</h4>
+      <p class="mt-0.5 mb-0 text-textmuted text-xs">Immutable chronological audit trail of inventory, reservations, approvals, issuance, returns, and user governance.</p>
+    </div>
+    <a href="?export=csv&q={{ filters.q }}&action={{ filters.action }}&model={{ filters.model }}" class="ti-btn ti-btn-light text-xs">
+      <i class="fe fe-download me-1"></i> Export CSV
+    </a>
+  </div>
+
+  <div class="box">
+    <div class="box-body">
+      <form method="get" class="grid grid-cols-12 gap-3 items-end">
+        <div class="md:col-span-4 col-span-12">
+          <label class="form-label text-xs font-medium">Search</label>
+          <input type="text" name="q" value="{{ filters.q }}" class="form-control" placeholder="Actor, target label, remarks...">
+        </div>
+        <div class="md:col-span-3 col-span-6">
+          <label class="form-label text-xs font-medium">Action</label>
+          <select name="action" class="form-select">
+            <option value="">All Actions</option>
+            {% for act in distinct_actions %}
+              <option value="{{ act }}" {% if filters.action == act %}selected{% endif %}>{{ act }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="md:col-span-3 col-span-6">
+          <label class="form-label text-xs font-medium">Target Model</label>
+          <select name="model" class="form-select">
+            <option value="">All Models</option>
+            {% for mdl in distinct_models %}
+              <option value="{{ mdl }}" {% if filters.model == mdl %}selected{% endif %}>{{ mdl }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="md:col-span-2 col-span-12 flex gap-1">
+          <button type="submit" class="ti-btn ti-btn-primary-full w-full text-xs">Filter</button>
+          <a href="{% url 'web:audit_logs' %}" class="ti-btn ti-btn-light text-xs"><i class="fe fe-x"></i></a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="box-body !p-0">
+      <div class="table-responsive">
+        <table class="table whitespace-nowrap min-w-full">
+          <thead>
+            <tr class="border-b border-defaultborder">
+              <th class="text-start">Timestamp</th>
+              <th class="text-start">Actor</th>
+              <th class="text-start">Action</th>
+              <th class="text-start">Record</th>
+              <th class="text-start">Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in page_obj %}
+              <tr class="border-b border-defaultborder">
+                <td class="text-xs text-textmuted">{{ log.created_at|date:"M d, Y H:i:s" }}</td>
+                <td class="text-xs font-medium">{% if log.actor %}{{ log.actor.display_name }}{% else %}System{% endif %}</td>
+                <td><span class="badge bg-primary/10 text-primary">{{ log.action }}</span></td>
+                <td class="text-xs">{{ log.target_model }}: <strong>{{ log.target_label }}</strong></td>
+                <td class="text-xs text-textmuted max-w-md truncate">{{ log.remarks|default:log.new_value|default:"—" }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center py-8 text-xs text-textmuted">No audit log entries match your filter.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include "partials/pagination.html" with page_obj=page_obj %}
+    </div>
+  </div>
+{% endblock %}

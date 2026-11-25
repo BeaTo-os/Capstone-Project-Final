@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Reservations{% endblock %}
+
+{% block content %}
+  <div class="md:flex block items-center justify-between my-6 page-header-breadcrumb">
+    <div>
+      <h4 class="mb-0 font-semibold text-lg">Equipment Reservations</h4>
+      <p class="mt-0.5 mb-0 text-textmuted text-xs">Track all submitted, approved, ready, issued, completed, rejected, and cancelled requests.</p>
+    </div>
+    <a href="{% url 'web:approval_queue' %}" class="ti-btn ti-btn-warning-full text-white !py-1.5 !px-3 text-xs">
+      <i class="fe fe-check-square me-1"></i> Open Approval Queue
+    </a>
+  </div>
+
+  <div class="box">
+    <div class="box-body">
+      <form method="get" class="grid grid-cols-12 gap-3 items-end">
+        <div class="xl:col-span-4 md:col-span-6 col-span-12">
+          <label class="form-label text-xs font-medium">Search</label>
+          <input type="text" name="q" value="{{ filters.q }}" class="form-control" placeholder="Reference, borrower, asset code, purpose...">
+        </div>
+        <div class="xl:col-span-2 md:col-span-3 col-span-6">
+          <label class="form-label text-xs font-medium">Status</label>
+          <select name="status" class="form-select">
+            <option value="">All Statuses</option>
+            {% for val, label in status_choices %}
+              <option value="{{ val }}" {% if filters.status == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="xl:col-span-2 md:col-span-3 col-span-6">
+          <label class="form-label text-xs font-medium">Category</label>
+          <select name="category" class="form-select">
+            <option value="">All Categories</option>
+            {% for cat in categories %}
+              <option value="{{ cat.pk }}" {% if filters.category == cat.pk|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="xl:col-span-2 md:col-span-4 col-span-6">
+          <label class="form-label text-xs font-medium">Location</label>
+          <select name="location" class="form-select">
+            <option value="">All Locations</option>
+            {% for loc in locations %}
+              <option value="{{ loc.pk }}" {% if filters.location == loc.pk|stringformat:"s" %}selected{% endif %}>{{ loc.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="xl:col-span-2 md:col-span-4 col-span-6 flex gap-1">
+          <button type="submit" class="ti-btn ti-btn-primary-full w-full text-xs">Apply</button>
+          <a href="{% url 'web:reservations_list' %}" class="ti-btn ti-btn-light text-xs"><i class="fe fe-x"></i></a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="box-body !p-0">
+      <div class="table-responsive">
+        <table class="table whitespace-nowrap min-w-full">
+          <thead>
+            <tr class="border-b border-defaultborder">
+              <th class="text-start">Reference</th>
+              <th class="text-start">Equipment</th>
+              <th class="text-start">Borrower</th>
+              <th class="text-start">Requested Window</th>
+              <th class="text-start">Qty</th>
+              <th class="text-start">Status</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for res in page_obj %}
+              <tr class="border-b border-defaultborder">
+                <td class="font-semibold">
+                  <a href="{% url 'web:reservation_detail' res.pk %}" class="text-primary">{{ res.reference_number }}</a>
+                  <div class="text-[11px] text-textmuted">{{ res.submitted_at|date:"M d, Y" }}</div>
+                </td>
+                <td>
+                  <div class="font-medium">{{ res.equipment.name }}</div>
+                  <div class="text-[11px] text-textmuted">{{ res.equipment.asset_code }} · {{ res.equipment.location.name }}</div>
+                </td>
+                <td>
+                  <div>{{ res.borrower.display_name }}</div>
+                  <div class="text-[11px] text-textmuted">{{ res.borrower.university_id|default:res.borrower.username }}</div>
+                </td>
+                <td class="text-xs">
+                  <div>{{ res.requested_start|date:"M d, Y H:i" }}</div>
+                  <div class="text-textmuted">to {{ res.requested_end|date:"M d, Y H:i" }}</div>
+                </td>
+                <td>{{ res.quantity }}</td>
+                <td>{% include "partials/status_badge.html" with kind="reservation_status" value=res.status label=res.get_status_display %}</td>
+                <td class="text-end">
+                  <a href="{% url 'web:reservation_detail' res.pk %}" class="ti-btn ti-btn-sm ti-btn-light">Open</a>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="7" class="text-center py-8 text-xs text-textmuted">No reservations found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include "partials/pagination.html" with page_obj=page_obj %}
+    </div>
+  </div>
+{% endblock %}

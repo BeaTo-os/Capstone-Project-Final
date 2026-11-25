@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Issuance Processing{% endblock %}
+
+{% block content %}
+  <div class="my-6">
+    <h4 class="mb-0 font-semibold text-lg">Equipment Issuance Queue</h4>
+    <p class="text-xs text-textmuted mb-0">Approved and Ready reservations eligible for physical release to borrowers.</p>
+  </div>
+
+  <div class="box">
+    <div class="box-body !p-0">
+      <div class="table-responsive">
+        <table class="table whitespace-nowrap min-w-full">
+          <thead>
+            <tr class="border-b border-defaultborder">
+              <th class="text-start">Reservation</th>
+              <th class="text-start">Equipment</th>
+              <th class="text-start">Borrower</th>
+              <th class="text-start">Schedule</th>
+              <th class="text-start">Status</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for res in ready_reservations %}
+              <tr class="border-b border-defaultborder">
+                <td class="font-semibold"><a href="{% url 'web:reservation_detail' res.pk %}" class="text-primary">{{ res.reference_number }}</a></td>
+                <td>{{ res.equipment.name }} <span class="text-xs text-textmuted">({{ res.equipment.asset_code }} · Qty {{ res.quantity }})</span></td>
+                <td>{{ res.borrower.display_name }}</td>
+                <td class="text-xs">{{ res.requested_start|date:"M d, Y H:i" }} – {{ res.requested_end|date:"M d, Y H:i" }}</td>
+                <td>{% include "partials/status_badge.html" with kind="reservation_status" value=res.status label=res.get_status_display %}</td>
+                <td class="text-end">
+                  <a href="{% url 'web:issuance_process' res.pk %}" class="ti-btn ti-btn-sm ti-btn-success-full text-white">Issue Equipment</a>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="text-center py-8 text-xs text-textmuted">No approved or ready reservations awaiting issuance.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% endblock %}

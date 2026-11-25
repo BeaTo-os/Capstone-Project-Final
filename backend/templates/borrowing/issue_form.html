@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Issue {{ reservation.equipment.asset_code }}{% endblock %}
+
+{% block content %}
+  <div class="md:flex block items-center justify-between my-6 page-header-breadcrumb">
+    <div>
+      <h4 class="mb-0 font-semibold text-lg">Process Equipment Issuance</h4>
+      <p class="text-xs text-textmuted mb-0">Reservation {{ reservation.reference_number }} · Borrower: {{ reservation.borrower.display_name }}</p>
+    </div>
+    <a href="{% url 'web:issuance_queue' %}" class="ti-btn ti-btn-light text-xs">Back to Issuance Queue</a>
+  </div>
+
+  <div class="grid grid-cols-12 gap-x-6">
+    <div class="xl:col-span-5 col-span-12">
+      <div class="box">
+        <div class="box-header"><h4 class="box-title mb-0">Verification Summary</h4></div>
+        <div class="box-body text-xs space-y-2">
+          <p><strong>Reservation Ref:</strong> {{ reservation.reference_number }}</p>
+          <p><strong>Borrower:</strong> {{ reservation.borrower.display_name }} ({{ reservation.borrower.university_id|default:reservation.borrower.username }})</p>
+          <p><strong>Department:</strong> {{ reservation.borrower.department|default:"—" }}</p>
+          <p><strong>Equipment:</strong> {{ reservation.equipment.name }} ({{ reservation.equipment.asset_code }})</p>
+          <p><strong>Location:</strong> {{ reservation.equipment.location.full_label }}</p>
+          <p><strong>Quantity:</strong> {{ reservation.quantity }}</p>
+          <p><strong>Requested Window:</strong> {{ reservation.requested_start|date:"M d, Y H:i" }} – {{ reservation.requested_end|date:"M d, Y H:i" }}</p>
+          <p><strong>Purpose:</strong> {{ reservation.purpose }}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="xl:col-span-7 col-span-12">
+      <div class="box">
+        <div class="box-header"><h4 class="box-title mb-0">Release Details</h4></div>
+        <div class="box-body">
+          <form method="post" class="space-y-4">
+            {% csrf_token %}
+            {% for field in form %}
+              <div>
+                <label class="form-label text-xs font-medium">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}<p class="text-xs text-danger mt-1">{{ field.errors|join:", " }}</p>{% endif %}
+              </div>
+            {% endfor %}
+            <div class="flex justify-end gap-2">
+              <a href="{% url 'web:reservation_detail' reservation.pk %}" class="ti-btn ti-btn-light">Cancel</a>
+              <button type="submit" class="ti-btn ti-btn-success-full text-white">Confirm Issuance</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

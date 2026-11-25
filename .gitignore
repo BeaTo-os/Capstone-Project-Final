@@ -1,0 +1,35 @@
+# Environments & secrets
+backend/.env
+backend/venv/
+.venv/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Django runtime artifacts
+backend/staticfiles/
+backend/media/equipment/
+backend/media/borrowing/
+backend/media/profiles/
+!backend/media/.gitkeep
+
+# Flutter / Dart build artifacts
+mobile/.dart_tool/
+mobile/.packages
+mobile/build/
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
+mobile/android/.gradle/
+mobile/android/captures/
+mobile/android/local.properties
+mobile/android/**/GeneratedPluginRegistrant.java
+mobile/android/**/GeneratedPluginRegistrant.kt
+
+# IDE
+.vscode/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db

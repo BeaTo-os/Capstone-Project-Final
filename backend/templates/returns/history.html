@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Return History{% endblock %}
+
+{% block content %}
+  <div class="my-6">
+    <h4 class="mb-0 font-semibold text-lg">Equipment Return History</h4>
+    <p class="text-xs text-textmuted mb-0">Completed transactions with condition changes, missing accessories, and damage flags.</p>
+  </div>
+
+  <div class="box">
+    <div class="box-body">
+      <form method="get" class="grid grid-cols-12 gap-3 items-end">
+        <div class="md:col-span-6 col-span-12">
+          <label class="form-label text-xs font-medium">Search</label>
+          <input type="text" name="q" value="{{ filters.q }}" class="form-control" placeholder="Ref, borrower, asset code...">
+        </div>
+        <div class="md:col-span-4 col-span-8">
+          <label class="form-label text-xs font-medium">Damage Flag</label>
+          <select name="damage" class="form-select">
+            <option value="">All Returns</option>
+            <option value="yes" {% if filters.damage == "yes" %}selected{% endif %}>Damage Reported</option>
+            <option value="no" {% if filters.damage == "no" %}selected{% endif %}>No Damage</option>
+          </select>
+        </div>
+        <div class="md:col-span-2 col-span-4 flex gap-1">
+          <button type="submit" class="ti-btn ti-btn-primary-full w-full text-xs">Filter</button>
+          <a href="{% url 'web:return_history' %}" class="ti-btn ti-btn-light text-xs"><i class="fe fe-x"></i></a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="box-body !p-0">
+      <div class="table-responsive">
+        <table class="table whitespace-nowrap min-w-full">
+          <thead>
+            <tr class="border-b border-defaultborder">
+              <th class="text-start">Transaction</th>
+              <th class="text-start">Equipment</th>
+              <th class="text-start">Borrower</th>
+              <th class="text-start">Returned At</th>
+              <th class="text-start">Condition (Out → In)</th>
+              <th class="text-start">Damage</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in page_obj %}
+              <tr class="border-b border-defaultborder">
+                <td class="font-semibold"><a href="{% url 'web:borrowing_detail' b.pk %}" class="text-primary">{{ b.transaction_reference }}</a></td>
+                <td>{{ b.equipment.name }} <span class="text-xs text-textmuted">({{ b.equipment.asset_code }})</span></td>
+                <td>{{ b.borrower.display_name }}</td>
+                <td class="text-xs">{{ b.actual_return_at|date:"M d, Y H:i" }}</td>
+                <td class="text-xs">{{ b.get_condition_before_release_display }} → {{ b.get_condition_on_return_display }}</td>
+                <td>
+                  {% if b.damage_reported %}<span class="badge bg-danger/10 text-danger">Damage Reported</span>
+                  {% else %}<span class="badge bg-success/10 text-success">Good</span>{% endif %}
+                </td>
+                <td class="text-end">
+                  <a href="{% url 'web:borrowing_detail' b.pk %}" class="ti-btn ti-btn-sm ti-btn-light">View</a>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="7" class="text-center py-8 text-xs text-textmuted">No completed return records yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include "partials/pagination.html" with page_obj=page_obj %}
+    </div>
+  </div>
+{% endblock %}

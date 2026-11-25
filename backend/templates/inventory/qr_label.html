@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}QR Label — {{ equipment.asset_code }}{% endblock %}
+
+{% block content %}
+  <div class="my-6 flex items-center justify-between no-print">
+    <div>
+      <h4 class="mb-0 font-semibold text-lg">Printable QR Label</h4>
+      <p class="text-xs text-textmuted mb-0">{{ equipment.name }} ({{ equipment.asset_code }})</p>
+    </div>
+    <div class="flex gap-2">
+      <button type="button" onclick="window.print()" class="ti-btn ti-btn-primary-full text-xs"><i class="fe fe-printer me-1"></i> Print Label</button>
+      <a href="{% url 'web:equipment_detail' equipment.pk %}" class="ti-btn ti-btn-light text-xs">Back</a>
+    </div>
+  </div>
+
+  <div class="max-w-sm mx-auto box p-6 text-center border-2 border-dashed border-defaultborder">
+    <p class="text-[11px] uppercase tracking-wider text-textmuted font-semibold mb-2">University Equipment Tag</p>
+    <h5 class="font-bold text-base mb-1">{{ equipment.name }}</h5>
+    <p class="text-xs text-textmuted mb-3">{{ equipment.category.name }} · {{ equipment.location.full_label }}</p>
+    {% if equipment.qr_code_image %}
+      <img src="{{ equipment.qr_code_image.url }}" alt="QR {{ equipment.qr_identifier }}" class="uems-qr-large mx-auto mb-3">
+    {% endif %}
+    <div class="font-bold text-sm">{{ equipment.asset_code }}</div>
+    <div class="font-mono text-xs text-textmuted mt-1">{{ equipment.qr_identifier }}</div>
+  </div>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Approval Queue{% endblock %}
+
+{% block content %}
+  <div class="md:flex block items-center justify-between my-6 page-header-breadcrumb">
+    <div>
+      <h4 class="mb-0 font-semibold text-lg">Pending Reservation Approval Queue</h4>
+      <p class="mt-0.5 mb-0 text-textmuted text-xs">Review pending requests, verify schedule availability, and approve or reject with remarks.</p>
+    </div>
+    <a href="{% url 'web:reservations_list' %}" class="ti-btn ti-btn-light !py-1.5 !px-3 text-xs">All Reservations</a>
+  </div>
+
+  <div class="space-y-4">
+    {% for entry in queue_items %}
+      {% with res=entry.reservation avail=entry.availability %}
+        <div class="box">
+          <div class="box-body flex flex-col lg:flex-row justify-between gap-4">
+            <div class="space-y-1.5 text-xs">
+              <div class="flex items-center gap-2 flex-wrap">
+                <a href="{% url 'web:reservation_detail' res.pk %}" class="font-bold text-sm text-primary">{{ res.reference_number }}</a>
+                {% include "partials/status_badge.html" with kind="reservation_status" value=res.status label=res.get_status_display %}
+                {% if avail.available %}
+                  <span class="badge bg-success/10 text-success"><i class="fe fe-check me-1"></i> {{ avail.reason }}</span>
+                {% else %}
+                  <span class="badge bg-danger/10 text-danger"><i class="fe fe-alert-circle me-1"></i> {{ avail.reason }}</span>
+                {% endif %}
+              </div>
+              <div class="text-sm font-semibold text-defaulttextcolor">
+                {{ res.equipment.name }} <span class="text-textmuted font-normal">({{ res.equipment.asset_code }} · Qty {{ res.quantity }})</span>
+              </div>
+              <p class="mb-0 text-textmuted">
+                <strong>Borrower:</strong> {{ res.borrower.display_name }} ({{ res.borrower.university_id|default:res.borrower.username }}{% if res.borrower.department %} · {{ res.borrower.department }}{% endif %})
+              </p>
+              <p class="mb-0 text-textmuted">
+                <strong>Schedule:</strong> {{ res.requested_start|date:"M d, Y H:i" }} to {{ res.requested_end|date:"M d, Y H:i" }} · <strong>Location:</strong> {{ res.equipment.location.full_label }}
+              </p>
+              <p class="mb-0"><strong>Purpose:</strong> {{ res.purpose }}</p>
+            </div>
+            <div class="flex flex-col justify-center gap-2 min-w-[200px]">
+              <a href="{% url 'web:reservation_detail' res.pk %}" class="ti-btn ti-btn-primary-full text-xs text-center">
+                Review &amp; Decide
+              </a>
+            </div>
+          </div>
+        </div>
+      {% endwith %}
+    {% empty %}
+      <div class="box">
+        <div class="box-body text-center py-10 text-sm text-textmuted">
+          All caught up! There are no pending reservations awaiting approval.
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}

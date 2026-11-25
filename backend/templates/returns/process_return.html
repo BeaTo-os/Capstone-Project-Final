@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Return {{ borrowing.transaction_reference }}{% endblock %}
+
+{% block content %}
+  <div class="md:flex block items-center justify-between my-6 page-header-breadcrumb">
+    <div>
+      <h4 class="mb-0 font-semibold text-lg">Process Equipment Return</h4>
+      <p class="text-xs text-textmuted mb-0">Transaction {{ borrowing.transaction_reference }} · {{ borrowing.equipment.name }}</p>
+    </div>
+    <a href="{% url 'web:borrowing_detail' borrowing.pk %}" class="ti-btn ti-btn-light text-xs">Back</a>
+  </div>
+
+  <div class="grid grid-cols-12 gap-x-6">
+    <div class="xl:col-span-5 col-span-12">
+      <div class="box">
+        <div class="box-header"><h4 class="box-title mb-0">Issued Snapshot (Preserved)</h4></div>
+        <div class="box-body text-xs space-y-2">
+          <p><strong>Transaction Ref:</strong> {{ borrowing.transaction_reference }}</p>
+          <p><strong>Borrower:</strong> {{ borrowing.borrower.display_name }}</p>
+          <p><strong>Equipment:</strong> {{ borrowing.equipment.name }} ({{ borrowing.equipment.asset_code }})</p>
+          <p><strong>Issued At:</strong> {{ borrowing.issued_at|date:"M d, Y H:i" }}</p>
+          <p><strong>Expected Return:</strong> {{ borrowing.expected_return_at|date:"M d, Y H:i" }}</p>
+          <p><strong>Condition Before Release:</strong> {{ borrowing.get_condition_before_release_display }}</p>
+          <p><strong>Accessories Included:</strong> {{ borrowing.accessories_included|default:"None recorded" }}</p>
+          {% if borrowing.is_overdue %}
+            <div class="p-2 rounded bg-danger/10 text-danger font-semibold">Overdue by {{ borrowing.overdue_days }} day(s)</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="xl:col-span-7 col-span-12">
+      <div class="box">
+        <div class="box-header"><h4 class="box-title mb-0">Return Inspection Form</h4></div>
+        <div class="box-body">
+          <form method="post" enctype="multipart/form-data" class="space-y-4">
+            {% csrf_token %}
+            {% for field in form %}
+              <div>
+                {% if field.name == "damage_reported" %}
+                  <div class="flex items-center gap-2">
+                    {{ field }}
+                    <label for="{{ field.id_for_label }}" class="form-label mb-0 text-xs font-medium text-danger">{{ field.label }}</label>
+                  </div>
+                {% else %}
+                  <label for="{{ field.id_for_label }}" class="form-label text-xs font-medium">{{ field.label }}</label>
+                  {{ field }}
+                {% endif %}
+                {% if field.errors %}<p class="text-xs text-danger mt-1">{{ field.errors|join:", " }}</p>{% endif %}
+              </div>
+            {% endfor %}
+            <div class="flex justify-end gap-2">
+              <a href="{% url 'web:active_borrowings' %}" class="ti-btn ti-btn-light">Cancel</a>
+              <button type="submit" class="ti-btn ti-btn-primary-full">Complete Return</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

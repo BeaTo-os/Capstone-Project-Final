@@ -1,0 +1,11 @@
+<div class="md:flex block items-center justify-between my-6 page-header-breadcrumb no-print">
+  <div>
+    <h4 class="mb-0 text-defaulttextcolor font-semibold text-lg">{{ page_title }}</h4>
+    {% if page_subtitle %}
+      <p class="mt-0.5 mb-0 text-textmuted text-xs">{{ page_subtitle }}</p>
+    {% endif %}
+  </div>
+  <div class="mt-2 md:mt-0 flex items-center gap-2 flex-wrap">
+    {% block page_actions %}{% endblock %}
+  </div>
+</div>
