@@ -1,0 +1,49 @@
+{% if kind == "equipment_status" %}
+  {% if value == "AVAILABLE" %}
+    <span class="badge bg-success/10 text-success">{{ label|default:"Available" }}</span>
+  {% elif value == "RESERVED" %}
+    <span class="badge bg-info/10 text-info">{{ label|default:"Reserved" }}</span>
+  {% elif value == "BORROWED" %}
+    <span class="badge bg-primary/10 text-primary">{{ label|default:"Borrowed" }}</span>
+  {% elif value == "UNDER_MAINTENANCE" %}
+    <span class="badge bg-warning/10 text-warning">{{ label|default:"Under Maintenance" }}</span>
+  {% else %}
+    <span class="badge bg-danger/10 text-danger">{{ label|default:"Inactive" }}</span>
+  {% endif %}
+{% elif kind == "condition" %}
+  {% if value == "EXCELLENT" %}
+    <span class="badge bg-success/10 text-success">{{ label|default:"Excellent" }}</span>
+  {% elif value == "GOOD" %}
+    <span class="badge bg-primary/10 text-primary">{{ label|default:"Good" }}</span>
+  {% elif value == "FAIR" %}
+    <span class="badge bg-info/10 text-info">{{ label|default:"Fair" }}</span>
+  {% elif value == "DAMAGED" %}
+    <span class="badge bg-danger/10 text-danger">{{ label|default:"Damaged" }}</span>
+  {% else %}
+    <span class="badge bg-warning/10 text-warning">{{ label|default:"Under Maintenance" }}</span>
+  {% endif %}
+{% elif kind == "reservation_status" %}
+  {% if value == "PENDING" %}
+    <span class="badge bg-warning/10 text-warning">{{ label|default:"Pending" }}</span>
+  {% elif value == "APPROVED" %}
+    <span class="badge bg-info/10 text-info">{{ label|default:"Approved" }}</span>
+  {% elif value == "READY_FOR_ISSUANCE" %}
+    <span class="badge bg-primary/10 text-primary">{{ label|default:"Ready for Issuance" }}</span>
+  {% elif value == "ISSUED" %}
+    <span class="badge bg-secondary/10 text-secondary">{{ label|default:"Issued" }}</span>
+  {% elif value == "COMPLETED" %}
+    <span class="badge bg-success/10 text-success">{{ label|default:"Completed" }}</span>
+  {% elif value == "REJECTED" %}
+    <span class="badge bg-danger/10 text-danger">{{ label|default:"Rejected" }}</span>
+  {% else %}
+    <span class="badge bg-light text-textmuted">{{ label|default:"Cancelled" }}</span>
+  {% endif %}
+{% elif kind == "borrowing_status" %}
+  {% if value == "ACTIVE" %}
+    <span class="badge bg-primary/10 text-primary">{{ label|default:"Active" }}</span>
+  {% elif value == "OVERDUE" %}
+    <span class="badge bg-danger/10 text-danger">{{ label|default:"Overdue" }}</span>
+  {% else %}
+    <span class="badge bg-success/10 text-success">{{ label|default:"Returned" }}</span>
+  {% endif %}
+{% endif %}

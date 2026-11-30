@@ -1,0 +1,80 @@
+/* Custom refinements on top of Valex Tailwind + Preline theme */
+.form-control,
+.form-select {
+  width: 100%;
+  border-radius: 0.375rem;
+  border: 1px solid #e2e8f0;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  background-color: #ffffff;
+  color: #1e293b;
+}
+
+.dark .form-control,
+.dark .form-select {
+  background-color: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+}
+
+.form-control:focus,
+.form-select:focus {
+  outline: none;
+  border-color: rgb(var(--primary));
+  box-shadow: 0 0 0 2px rgba(var(--primary), 0.15);
+}
+
+.form-check-input {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 0.25rem;
+  border: 1px solid #cbd5e1;
+  accent-color: rgb(var(--primary));
+}
+
+.uems-brand-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.uems-qr-thumb {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.375rem;
+  background: #ffffff;
+  padding: 0.25rem;
+}
+
+.uems-qr-large {
+  width: 180px;
+  height: 180px;
+  object-fit: contain;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  background: #ffffff;
+  padding: 0.5rem;
+}
+
+@media print {
+  .app-header,
+  .app-sidebar,
+  .footer,
+  .no-print,
+  .scrollToTop {
+    display: none !important;
+  }
+  .content {
+    margin-inline-start: 0 !important;
+    padding-top: 0 !important;
+  }
+  .box {
+    box-shadow: none !important;
+    border: 1px solid #d1d5db !important;
+  }
+}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Overdue Monitoring{% endblock %}
+
+{% block content %}
+  <div class="my-6">
+    <h4 class="mb-0 font-semibold text-lg text-danger">Overdue Equipment Monitoring</h4>
+    <p class="text-xs text-textmuted mb-0">Unrecovered equipment past expected return date/time.</p>
+  </div>
+
+  <div class="box">
+    <div class="box-body">
+      <form method="get" class="grid grid-cols-12 gap-3 items-end">
+        <div class="md:col-span-6 col-span-12">
+          <label class="form-label text-xs font-medium">Search</label>
+          <input type="text" name="q" value="{{ filters.q }}" class="form-control" placeholder="Ref, borrower, equipment...">
+        </div>
+        <div class="md:col-span-4 col-span-8">
+          <label class="form-label text-xs font-medium">Location</label>
+          <select name="location" class="form-select">
+            <option value="">All Locations</option>
+            {% for loc in locations %}
+              <option value="{{ loc.pk }}" {% if filters.location == loc.pk|stringformat:"s" %}selected{% endif %}>{{ loc.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="md:col-span-2 col-span-4 flex gap-1">
+          <button type="submit" class="ti-btn ti-btn-primary-full w-full text-xs">Filter</button>
+          <a href="{% url 'web:overdue_list' %}" class="ti-btn ti-btn-light text-xs"><i class="fe fe-x"></i></a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="box-body !p-0">
+      <div class="table-responsive">
+        <table class="table whitespace-nowrap min-w-full">
+          <thead>
+            <tr class="border-b border-defaultborder">
+              <th class="text-start">Reference</th>
+              <th class="text-start">Borrower</th>
+              <th class="text-start">Equipment</th>
+              <th class="text-start">Custodian</th>
+              <th class="text-start">Expected Return</th>
+              <th class="text-start">Overdue Days</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in page_obj %}
+              <tr class="border-b border-defaultborder">
+                <td class="font-semibold"><a href="{% url 'web:borrowing_detail' b.pk %}" class="text-danger">{{ b.transaction_reference }}</a></td>
+                <td>
+                  <div>{{ b.borrower.display_name }}</div>
+                  <div class="text-[11px] text-textmuted">{{ b.borrower.phone_number|default:b.borrower.email }}</div>
+                </td>
+                <td>{{ b.equipment.name }} <span class="text-xs text-textmuted">({{ b.equipment.asset_code }})</span></td>
+                <td class="text-xs">{{ b.issuing_custodian.display_name }}</td>
+                <td class="text-xs text-danger font-medium">{{ b.expected_return_at|date:"M d, Y H:i" }}</td>
+                <td><span class="badge bg-danger/10 text-danger">{{ b.overdue_days }} day(s)</span></td>
+                <td class="text-end">
+                  <div class="inline-flex gap-1">
+                    <form method="post" action="{% url 'web:send_reminder' b.pk %}">
+                      {% csrf_token %}
+                      <button type="submit" class="ti-btn ti-btn-sm ti-btn-warning-full text-white">Remind</button>
+                    </form>
+                    <a href="{% url 'web:return_process' b.pk %}" class="ti-btn ti-btn-sm ti-btn-primary-full">Return</a>
+                  </div>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="7" class="text-center py-8 text-xs text-textmuted">No overdue borrowing transactions.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include "partials/pagination.html" with page_obj=page_obj %}
+    </div>
+  </div>
+{% endblock %}

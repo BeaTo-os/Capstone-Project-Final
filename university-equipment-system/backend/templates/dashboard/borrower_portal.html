@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Borrower Portal{% endblock %}
+
+{% block content %}
+  <div class="md:flex block items-center justify-between my-6 page-header-breadcrumb">
+    <div>
+      <h4 class="mb-0 text-defaulttextcolor font-semibold text-lg">Borrower Portal — {{ user.display_name }}</h4>
+      <p class="mt-0.5 mb-0 text-textmuted text-xs">
+        Track your equipment reservations, active borrowings, return due dates, and notifications. Use the Flutter mobile app to browse, scan QR codes, and submit new reservations.
+      </p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-12 gap-x-6">
+    <div class="xl:col-span-6 col-span-12">
+      <div class="box">
+        <div class="box-header"><h4 class="box-title mb-0">My Active &amp; Past Borrowings</h4></div>
+        <div class="box-body !p-0">
+          <div class="table-responsive">
+            <table class="table whitespace-nowrap min-w-full">
+              <thead>
+                <tr class="border-b border-defaultborder">
+                  <th class="text-start">Ref</th>
+                  <th class="text-start">Equipment</th>
+                  <th class="text-start">Due Date</th>
+                  <th class="text-start">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for b in my_borrowings %}
+                  <tr class="border-b border-defaultborder">
+                    <td class="font-medium">{{ b.transaction_reference }}</td>
+                    <td>{{ b.equipment.name }}</td>
+                    <td class="text-xs">{{ b.expected_return_at|date:"M d, Y H:i" }}</td>
+                    <td>{% include "partials/status_badge.html" with kind="borrowing_status" value=b.status label=b.get_status_display %}</td>
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="4" class="text-center py-6 text-xs text-textmuted">No borrowing transactions found.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="xl:col-span-6 col-span-12">
+      <div class="box">
+        <div class="box-header"><h4 class="box-title mb-0">My Reservations</h4></div>
+        <div class="box-body !p-0">
+          <div class="table-responsive">
+            <table class="table whitespace-nowrap min-w-full">
+              <thead>
+                <tr class="border-b border-defaultborder">
+                  <th class="text-start">Reference</th>
+                  <th class="text-start">Equipment</th>
+                  <th class="text-start">Dates</th>
+                  <th class="text-start">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for r in my_reservations %}
+                  <tr class="border-b border-defaultborder">
+                    <td class="font-medium">{{ r.reference_number }}</td>
+                    <td>{{ r.equipment.name }}</td>
+                    <td class="text-xs">{{ r.requested_start|date:"M d H:i" }} – {{ r.requested_end|date:"M d H:i" }}</td>
+                    <td>{% include "partials/status_badge.html" with kind="reservation_status" value=r.status label=r.get_status_display %}</td>
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="4" class="text-center py-6 text-xs text-textmuted">No reservation requests yet.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="box-header"><h4 class="box-title mb-0">Available University Equipment</h4></div>
+    <div class="box-body !p-0">
+      <div class="table-responsive">
+        <table class="table whitespace-nowrap min-w-full">
+          <thead>
+            <tr class="border-b border-defaultborder">
+              <th class="text-start">Asset Code</th>
+              <th class="text-start">Equipment</th>
+              <th class="text-start">Category</th>
+              <th class="text-start">Location</th>
+              <th class="text-start">Condition</th>
+              <th class="text-start">Available Qty</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for eq in available_equipment %}
+              <tr class="border-b border-defaultborder">
+                <td class="font-semibold">{{ eq.asset_code }}</td>
+                <td>{{ eq.name }}</td>
+                <td class="text-xs">{{ eq.category.name }}</td>
+                <td class="text-xs">{{ eq.location.name }}</td>
+                <td>{% include "partials/status_badge.html" with kind="condition" value=eq.condition label=eq.get_condition_display %}</td>
+                <td class="text-xs">{{ eq.available_quantity }}/{{ eq.total_quantity }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="text-center py-6 text-xs text-textmuted">No available equipment found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% endblock %}

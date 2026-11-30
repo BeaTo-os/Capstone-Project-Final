@@ -1,0 +1,324 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+  <div class="md:flex block items-center justify-between my-6 page-header-breadcrumb">
+    <div>
+      <h4 class="mb-0 text-defaulttextcolor font-semibold text-lg">Welcome back, {{ user.display_name }}</h4>
+      <p class="mt-0.5 mb-0 text-textmuted text-xs">
+        University Equipment Inventory, Reservation &amp; Borrowing Overview
+      </p>
+    </div>
+    <div class="mt-3 md:mt-0 flex items-center gap-2 flex-wrap">
+      <a href="{% url 'web:equipment_create' %}" class="ti-btn ti-btn-primary-full !py-1.5 !px-3 text-xs">
+        <i class="fe fe-plus me-1"></i> Register Equipment
+      </a>
+      <a href="{% url 'web:approval_queue' %}" class="ti-btn ti-btn-warning-full text-white !py-1.5 !px-3 text-xs">
+        <i class="fe fe-check-square me-1"></i> Approvals ({{ kpis.pending_reservations }})
+      </a>
+      <a href="{% url 'web:equipment_qr_lookup' %}" class="ti-btn ti-btn-light !py-1.5 !px-3 text-xs">
+        <i class="ri-qr-code-line me-1"></i> QR Lookup
+      </a>
+    </div>
+  </div>
+
+  <!-- Primary KPI Row (Valex Gradient Cards) -->
+  <div class="grid grid-cols-12 gap-x-6">
+    <div class="xl:col-span-3 md:col-span-6 col-span-12">
+      <div class="box overflow-hidden bg-primary-gradient !rounded-sm">
+        <div class="px-4 py-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h6 class="mb-2 text-[.75rem] font-medium text-fixed-white uppercase">Total Equipment</h6>
+              <h3 class="font-bold text-2xl text-fixed-white mb-1">{{ kpis.total_equipment }}</h3>
+              <p class="mb-0 text-xs text-fixed-white opacity-80">{{ kpis.available_equipment }} Available · {{ kpis.inactive_equipment }} Inactive</p>
+            </div>
+            <span class="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center text-white">
+              <i class="fe fe-box text-lg"></i>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="xl:col-span-3 md:col-span-6 col-span-12">
+      <div class="box overflow-hidden bg-success-gradient !rounded-sm">
+        <div class="px-4 py-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h6 class="mb-2 text-[.75rem] font-medium text-fixed-white uppercase">Pending Reservations</h6>
+              <h3 class="font-bold text-2xl text-fixed-white mb-1">{{ kpis.pending_reservations }}</h3>
+              <p class="mb-0 text-xs text-fixed-white opacity-80">{{ kpis.approved_reservations }} Approved / Ready</p>
+            </div>
+            <span class="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center text-white">
+              <i class="fe fe-calendar text-lg"></i>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="xl:col-span-3 md:col-span-6 col-span-12">
+      <div class="box overflow-hidden bg-warning-gradient !rounded-sm">
+        <div class="px-4 py-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h6 class="mb-2 text-[.75rem] font-medium text-fixed-white uppercase">Active Borrowings</h6>
+              <h3 class="font-bold text-2xl text-fixed-white mb-1">{{ kpis.active_borrowings }}</h3>
+              <p class="mb-0 text-xs text-fixed-white opacity-80">{{ kpis.returns_today }} Returned Today · {{ kpis.utilization_rate }}% Utilized</p>
+            </div>
+            <span class="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center text-white">
+              <i class="fe fe-repeat text-lg"></i>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="xl:col-span-3 md:col-span-6 col-span-12">
+      <div class="box overflow-hidden bg-danger-gradient !rounded-sm">
+        <div class="px-4 py-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h6 class="mb-2 text-[.75rem] font-medium text-fixed-white uppercase">Overdue &amp; Maintenance</h6>
+              <h3 class="font-bold text-2xl text-fixed-white mb-1">{{ kpis.overdue_transactions }}</h3>
+              <p class="mb-0 text-xs text-fixed-white opacity-80">{{ kpis.under_maintenance }} Under Maintenance</p>
+            </div>
+            <span class="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center text-white">
+              <i class="fe fe-alert-triangle text-lg"></i>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts Row -->
+  <div class="grid grid-cols-12 gap-x-6">
+    <div class="xl:col-span-7 col-span-12">
+      <div class="box">
+        <div class="box-header flex justify-between items-center">
+          <div>
+            <h4 class="box-title mb-0">Equipment Distribution by Category</h4>
+            <p class="text-xs text-textmuted mb-0">Live inventory asset count per category</p>
+          </div>
+          <a href="{% url 'web:reports' %}" class="text-xs text-primary font-medium">Full Reports &rarr;</a>
+        </div>
+        <div class="box-body">
+          <div id="category-bar-chart" class="min-h-[260px]"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="xl:col-span-5 col-span-12">
+      <div class="box">
+        <div class="box-header flex justify-between items-center">
+          <div>
+            <h4 class="box-title mb-0">Equipment Availability Breakdown</h4>
+            <p class="text-xs text-textmuted mb-0">Current pool status ({{ kpis.utilization_rate }}% utilization)</p>
+          </div>
+        </div>
+        <div class="box-body">
+          <div id="status-donut-chart" class="min-h-[260px]"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pending Approval Queue & Overdue Alerts -->
+  <div class="grid grid-cols-12 gap-x-6">
+    <div class="xl:col-span-7 col-span-12">
+      <div class="box">
+        <div class="box-header flex justify-between items-center">
+          <h4 class="box-title mb-0">Pending Reservation Queue</h4>
+          <a href="{% url 'web:approval_queue' %}" class="text-xs text-primary font-medium">Manage Queue &rarr;</a>
+        </div>
+        <div class="box-body !p-0">
+          <div class="table-responsive">
+            <table class="table whitespace-nowrap min-w-full">
+              <thead>
+                <tr class="border-b border-defaultborder">
+                  <th class="text-start">Reference</th>
+                  <th class="text-start">Equipment</th>
+                  <th class="text-start">Borrower</th>
+                  <th class="text-start">Schedule</th>
+                  <th class="text-end">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for res in pending_queue %}
+                  <tr class="border-b border-defaultborder">
+                    <td class="font-medium text-primary">
+                      <a href="{% url 'web:reservation_detail' res.pk %}">{{ res.reference_number }}</a>
+                    </td>
+                    <td>
+                      <div class="font-medium">{{ res.equipment.name }}</div>
+                      <div class="text-[11px] text-textmuted">{{ res.equipment.asset_code }} · Qty {{ res.quantity }}</div>
+                    </td>
+                    <td>{{ res.borrower.display_name }}</td>
+                    <td class="text-xs">
+                      <div>{{ res.requested_start|date:"M d, Y H:i" }}</div>
+                      <div class="text-textmuted">to {{ res.requested_end|date:"M d, Y H:i" }}</div>
+                    </td>
+                    <td class="text-end">
+                      <a href="{% url 'web:reservation_detail' res.pk %}" class="ti-btn ti-btn-sm ti-btn-primary-full">Review</a>
+                    </td>
+                  </tr>
+                {% empty %}
+                  <tr>
+                    <td colspan="5" class="text-center py-6 text-xs text-textmuted">No pending reservations waiting for review.</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="xl:col-span-5 col-span-12">
+      <div class="box">
+        <div class="box-header flex justify-between items-center">
+          <h4 class="box-title mb-0">Overdue Equipment Alerts</h4>
+          <a href="{% url 'web:overdue_list' %}" class="text-xs text-danger font-medium">View All Overdue &rarr;</a>
+        </div>
+        <div class="box-body !p-0">
+          <div class="table-responsive">
+            <table class="table whitespace-nowrap min-w-full">
+              <thead>
+                <tr class="border-b border-defaultborder">
+                  <th class="text-start">Transaction</th>
+                  <th class="text-start">Borrower</th>
+                  <th class="text-start">Overdue</th>
+                  <th class="text-end">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for brw in overdue_alerts %}
+                  <tr class="border-b border-defaultborder">
+                    <td>
+                      <a href="{% url 'web:borrowing_detail' brw.pk %}" class="font-medium text-danger">{{ brw.transaction_reference }}</a>
+                      <div class="text-[11px] text-textmuted">{{ brw.equipment.name }}</div>
+                    </td>
+                    <td class="text-xs">{{ brw.borrower.display_name }}</td>
+                    <td><span class="badge bg-danger/10 text-danger">{{ brw.overdue_days }} day(s)</span></td>
+                    <td class="text-end">
+                      <a href="{% url 'web:return_process' brw.pk %}" class="ti-btn ti-btn-sm ti-btn-light">Return</a>
+                    </td>
+                  </tr>
+                {% empty %}
+                  <tr>
+                    <td colspan="4" class="text-center py-6 text-xs text-textmuted">No overdue items at this time.</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Active Borrowings & Recent Audit Activity -->
+  <div class="grid grid-cols-12 gap-x-6">
+    <div class="xl:col-span-7 col-span-12">
+      <div class="box">
+        <div class="box-header flex justify-between items-center">
+          <h4 class="box-title mb-0">Active Borrowings</h4>
+          <a href="{% url 'web:active_borrowings' %}" class="text-xs text-primary font-medium">All Active &rarr;</a>
+        </div>
+        <div class="box-body !p-0">
+          <div class="table-responsive">
+            <table class="table whitespace-nowrap min-w-full">
+              <thead>
+                <tr class="border-b border-defaultborder">
+                  <th class="text-start">Ref</th>
+                  <th class="text-start">Equipment</th>
+                  <th class="text-start">Borrower</th>
+                  <th class="text-start">Expected Return</th>
+                  <th class="text-start">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for brw in active_borrowings %}
+                  <tr class="border-b border-defaultborder">
+                    <td><a href="{% url 'web:borrowing_detail' brw.pk %}" class="font-medium text-primary">{{ brw.transaction_reference }}</a></td>
+                    <td>{{ brw.equipment.name }} <span class="text-xs text-textmuted">({{ brw.equipment.asset_code }})</span></td>
+                    <td>{{ brw.borrower.display_name }}</td>
+                    <td class="text-xs">{{ brw.expected_return_at|date:"M d, Y H:i" }}</td>
+                    <td>{% include "partials/status_badge.html" with kind="borrowing_status" value=brw.status label=brw.get_status_display %}</td>
+                  </tr>
+                {% empty %}
+                  <tr>
+                    <td colspan="5" class="text-center py-6 text-xs text-textmuted">No active borrowing transactions.</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="xl:col-span-5 col-span-12">
+      <div class="box">
+        <div class="box-header flex justify-between items-center">
+          <h4 class="box-title mb-0">Recent Transaction Activity</h4>
+          <a href="{% url 'web:audit_logs' %}" class="text-xs text-primary font-medium">Audit Trail &rarr;</a>
+        </div>
+        <div class="box-body">
+          <ul class="space-y-3 mb-0">
+            {% for log in recent_transactions %}
+              <li class="flex items-start justify-between gap-2 pb-2 border-b border-defaultborder last:border-b-0 last:pb-0">
+                <div>
+                  <span class="badge bg-primary/10 text-primary text-[10px]">{{ log.action }}</span>
+                  <div class="text-xs font-medium text-defaulttextcolor mt-1">{{ log.target_label }}</div>
+                  <div class="text-[11px] text-textmuted">
+                    by {{ log.actor.display_name|default:"System" }}{% if log.remarks %} — {{ log.remarks|truncatechars:60 }}{% endif %}
+                  </div>
+                </div>
+                <span class="text-[11px] text-textmuted whitespace-nowrap">{{ log.created_at|timesince }} ago</span>
+              </li>
+            {% empty %}
+              <li class="text-xs text-textmuted text-center py-4">No audit events recorded yet.</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    if (typeof ApexCharts === "undefined") return;
+    var catData = {{ category_chart_json|safe }};
+    var statusData = {{ status_chart_json|safe }};
+
+    if (document.querySelector("#category-bar-chart")) {
+      new ApexCharts(document.querySelector("#category-bar-chart"), {
+        chart: { type: "bar", height: 260, toolbar: { show: false } },
+        series: [{ name: "Equipment Items", data: catData.series }],
+        xaxis: { categories: catData.labels },
+        colors: ["#0162e8"],
+        plotOptions: { bar: { borderRadius: 4, columnWidth: "45%" } },
+        dataLabels: { enabled: false },
+        noData: { text: "No equipment records yet" }
+      }).render();
+    }
+
+    if (document.querySelector("#status-donut-chart")) {
+      new ApexCharts(document.querySelector("#status-donut-chart"), {
+        chart: { type: "donut", height: 260 },
+        series: statusData.series,
+        labels: statusData.labels,
+        colors: ["#22c03c", "#00b9ff", "#0162e8", "#fbbc0b", "#ee335e"],
+        legend: { position: "bottom" },
+        noData: { text: "No equipment records yet" }
+      }).render();
+    }
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile{% endblock %}
+
+{% block content %}
+  <div class="my-6">
+    <h4 class="mb-0 font-semibold text-lg">My Profile &amp; Security</h4>
+    <p class="text-xs text-textmuted mb-0">Update your contact information or change your account password.</p>
+  </div>
+
+  <div class="grid grid-cols-12 gap-x-6">
+    <div class="xl:col-span-6 col-span-12">
+      <div class="box">
+        <div class="box-header"><h4 class="box-title mb-0">Profile Information</h4></div>
+        <div class="box-body">
+          <form method="post" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="update_profile">
+            {% for field in profile_form %}
+              <div>
+                <label class="form-label text-xs font-medium">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}<p class="text-xs text-danger mt-1">{{ field.errors|join:", " }}</p>{% endif %}
+              </div>
+            {% endfor %}
+            <button type="submit" class="ti-btn ti-btn-primary-full">Save Profile</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="xl:col-span-6 col-span-12">
+      <div class="box">
+        <div class="box-header"><h4 class="box-title mb-0">Change Password</h4></div>
+        <div class="box-body">
+          <form method="post" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="change_password">
+            {% for field in pw_form %}
+              <div>
+                <label class="form-label text-xs font-medium">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}<p class="text-xs text-danger mt-1">{{ field.errors|join:", " }}</p>{% endif %}
+              </div>
+            {% endfor %}
+            <button type="submit" class="ti-btn ti-btn-warning-full text-white">Update Password</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

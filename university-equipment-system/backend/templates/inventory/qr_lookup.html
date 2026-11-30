@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}QR Asset Lookup{% endblock %}
+
+{% block content %}
+  <div class="my-6">
+    <h4 class="mb-0 font-semibold text-lg">QR Identifier &amp; Asset Code Lookup</h4>
+    <p class="text-xs text-textmuted mb-0">Enter or scan a QR identifier (e.g., UEMS-EQP-...) or asset code to retrieve live equipment status.</p>
+  </div>
+
+  <div class="box">
+    <div class="box-body">
+      <form method="get" class="flex flex-col sm:flex-row gap-3">
+        <input type="text" name="code" value="{{ code }}" class="form-control" placeholder="Enter QR identifier or Asset Code (e.g. EQP-ENG-001)" autofocus>
+        <button type="submit" class="ti-btn ti-btn-primary-full whitespace-nowrap"><i class="ri-qr-code-line me-1"></i> Lookup Equipment</button>
+      </form>
+    </div>
+  </div>
+
+  {% if equipment %}
+    <div class="box">
+      <div class="box-header flex justify-between items-center">
+        <div>
+          <h4 class="box-title mb-0">{{ equipment.name }}</h4>
+          <span class="text-xs text-textmuted">{{ equipment.asset_code }} · {{ equipment.qr_identifier }}</span>
+        </div>
+        <div class="flex gap-2">
+          {% include "partials/status_badge.html" with kind="condition" value=equipment.condition label=equipment.get_condition_display %}
+          {% include "partials/status_badge.html" with kind="equipment_status" value=equipment.status label=equipment.get_status_display %}
+        </div>
+      </div>
+      <div class="box-body flex flex-col md:flex-row justify-between gap-4">
+        <div class="text-xs space-y-1">
+          <p><strong>Category:</strong> {{ equipment.category.name }}</p>
+          <p><strong>Location:</strong> {{ equipment.location.full_label }}</p>
+          <p><strong>Available Units:</strong> {{ equipment.available_quantity }} / {{ equipment.total_quantity }}</p>
+          {% if active_borrowing %}
+            <p class="text-primary"><strong>Active Borrowing:</strong> {{ active_borrowing.transaction_reference }} ({{ active_borrowing.borrower.display_name }})</p>
+          {% endif %}
+          {% if ready_reservation %}
+            <p class="text-info"><strong>Ready Reservation:</strong> {{ ready_reservation.reference_number }} ({{ ready_reservation.borrower.display_name }})</p>
+          {% endif %}
+        </div>
+        <div class="flex items-start gap-2 flex-wrap">
+          <a href="{% url 'web:equipment_detail' equipment.pk %}" class="ti-btn ti-btn-primary-full text-xs">View Equipment</a>
+          {% if ready_reservation %}
+            <a href="{% url 'web:issuance_process' ready_reservation.pk %}" class="ti-btn ti-btn-success-full text-white text-xs">Process Issuance</a>
+          {% endif %}
+          {% if active_borrowing %}
+            <a href="{% url 'web:return_process' active_borrowing.pk %}" class="ti-btn ti-btn-warning-full text-white text-xs">Process Return</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}

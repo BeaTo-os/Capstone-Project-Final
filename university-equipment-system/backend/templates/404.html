@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Page Not Found{% endblock %}
+{% block content %}
+  <div class="box my-10 max-w-lg mx-auto text-center">
+    <div class="box-body py-10 space-y-3">
+      <h2 class="text-3xl font-bold text-primary">404 — Not Found</h2>
+      <p class="text-xs text-textmuted">The requested record or page could not be found.</p>
+      <a href="{% url 'web:dashboard' %}" class="ti-btn ti-btn-primary-full text-xs">Return to Dashboard</a>
+    </div>
+  </div>
+{% endblock %}

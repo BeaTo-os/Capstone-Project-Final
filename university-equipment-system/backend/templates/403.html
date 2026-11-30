@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Access Denied{% endblock %}
+{% block content %}
+  <div class="box my-10 max-w-lg mx-auto text-center">
+    <div class="box-body py-10 space-y-3">
+      <h2 class="text-3xl font-bold text-danger">403 — Access Denied</h2>
+      <p class="text-xs text-textmuted">You do not have permission to access this resource.</p>
+      <a href="{% url 'web:dashboard' %}" class="ti-btn ti-btn-primary-full text-xs">Return to Home</a>
+    </div>
+  </div>
+{% endblock %}

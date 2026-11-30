@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}{{ target_user.display_name }}{% endblock %}
+
+{% block content %}
+  <div class="md:flex block items-center justify-between my-6 page-header-breadcrumb">
+    <div>
+      <h4 class="mb-0 font-semibold text-lg">{{ target_user.display_name }}</h4>
+      <p class="mt-0.5 mb-0 text-textmuted text-xs">@{{ target_user.username }} · {{ target_user.get_role_display }}</p>
+    </div>
+    {% if request.user.is_administrator %}
+      <a href="{% url 'web:user_edit' target_user.pk %}" class="ti-btn ti-btn-primary-full text-xs">Edit User</a>
+    {% endif %}
+  </div>
+
+  <div class="grid grid-cols-12 gap-x-6">
+    <div class="xl:col-span-4 col-span-12">
+      <div class="box">
+        <div class="box-header"><h4 class="box-title mb-0">Account Profile</h4></div>
+        <div class="box-body text-xs space-y-2">
+          <p><strong>Email:</strong> {{ target_user.email|default:"—" }}</p>
+          <p><strong>University ID:</strong> {{ target_user.university_id|default:"—" }}</p>
+          <p><strong>Department:</strong> {{ target_user.department|default:"—" }}</p>
+          <p><strong>Phone:</strong> {{ target_user.phone_number|default:"—" }}</p>
+          <p><strong>Status:</strong> {% if target_user.is_active %}<span class="badge bg-success/10 text-success">Active</span>{% else %}<span class="badge bg-danger/10 text-danger">Inactive</span>{% endif %}</p>
+          {% if target_user.assigned_locations.all %}
+            <div>
+              <strong>Assigned Locations:</strong>
+              <div class="mt-1 flex flex-wrap gap-1">
+                {% for loc in target_user.assigned_locations.all %}
+                  <span class="badge bg-light text-defaulttextcolor">{{ loc.full_label }}</span>
+                {% endfor %}
+              </div>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="xl:col-span-8 col-span-12 space-y-6">
+      <div class="box">
+        <div class="box-header"><h4 class="box-title mb-0">Recent Reservations</h4></div>
+        <div class="box-body !p-0">
+          <div class="table-responsive">
+            <table class="table whitespace-nowrap min-w-full">
+              <thead><tr class="border-b border-defaultborder"><th class="text-start">Ref</th><th class="text-start">Equipment</th><th class="text-start">Schedule</th><th class="text-start">Status</th></tr></thead>
+              <tbody>
+                {% for r in reservations %}
+                  <tr class="border-b border-defaultborder">
+                    <td><a href="{% url 'web:reservation_detail' r.pk %}" class="text-primary font-semibold">{{ r.reference_number }}</a></td>
+                    <td class="text-xs">{{ r.equipment.name }}</td>
+                    <td class="text-xs">{{ r.requested_start|date:"M d, Y" }}</td>
+                    <td>{% include "partials/status_badge.html" with kind="reservation_status" value=r.status label=r.get_status_display %}</td>
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="4" class="text-center py-4 text-xs text-textmuted">No reservations on record.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="box-header"><h4 class="box-title mb-0">Recent Borrowing Transactions</h4></div>
+        <div class="box-body !p-0">
+          <div class="table-responsive">
+            <table class="table whitespace-nowrap min-w-full">
+              <thead><tr class="border-b border-defaultborder"><th class="text-start">Ref</th><th class="text-start">Equipment</th><th class="text-start">Due At</th><th class="text-start">Status</th></tr></thead>
+              <tbody>
+                {% for b in borrowings %}
+                  <tr class="border-b border-defaultborder">
+                    <td><a href="{% url 'web:borrowing_detail' b.pk %}" class="text-primary font-semibold">{{ b.transaction_reference }}</a></td>
+                    <td class="text-xs">{{ b.equipment.name }}</td>
+                    <td class="text-xs">{{ b.expected_return_at|date:"M d, Y H:i" }}</td>
+                    <td>{% include "partials/status_badge.html" with kind="borrowing_status" value=b.status label=b.get_status_display %}</td>
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="4" class="text-center py-4 text-xs text-textmuted">No borrowing transactions on record.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

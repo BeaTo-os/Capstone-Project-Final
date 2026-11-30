@@ -1,0 +1,200 @@
+{% load static %}
+<aside class="app-sidebar" id="sidebar">
+  <div class="main-sidebar-header">
+    <a href="{% if user.is_staff_operator %}{% url 'web:dashboard' %}{% else %}{% url 'web:borrower_portal' %}{% endif %}" class="header-logo">
+      <div class="desktop-logo uems-brand-badge text-primary text-base">
+        <i class="fe fe-cpu text-xl"></i>
+        <span>UniEquip</span>
+      </div>
+      <div class="toggle-logo uems-brand-badge text-primary text-base">
+        <i class="fe fe-cpu text-xl"></i>
+      </div>
+      <div class="desktop-dark uems-brand-badge text-white text-base">
+        <i class="fe fe-cpu text-xl"></i>
+        <span>UniEquip</span>
+      </div>
+      <div class="toggle-dark uems-brand-badge text-white text-base">
+        <i class="fe fe-cpu text-xl"></i>
+      </div>
+      <div class="desktop-white uems-brand-badge text-white text-base">
+        <i class="fe fe-cpu text-xl"></i>
+        <span>UniEquip</span>
+      </div>
+    </a>
+  </div>
+
+  <div class="main-sidebar" id="sidebar-scroll">
+    <nav class="main-menu-container nav nav-pills flex-column sub-open">
+      <div class="slide-left" id="slide-left">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="#7b8191" width="24" height="24" viewBox="0 0 24 24">
+          <path d="M13.293 6.293 7.586 12l5.707 5.707 1.414-1.414L10.414 12l4.293-4.293z"></path>
+        </svg>
+      </div>
+      <ul class="main-menu">
+        {% if user.is_staff_operator %}
+          <li class="slide__category"><span class="category-name">Overview</span></li>
+          <li class="slide">
+            <a href="{% url 'web:dashboard' %}" class="side-menu__item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+              <i class="fe fe-home side-menu__icon"></i>
+              <span class="side-menu__label">Dashboard</span>
+            </a>
+          </li>
+
+          <li class="slide__category"><span class="category-name">Inventory &amp; QR</span></li>
+          <li class="slide">
+            <a href="{% url 'web:equipment_list' %}" class="side-menu__item {% if 'equipment' in request.resolver_match.url_name and request.resolver_match.url_name != 'equipment_qr_lookup' %}active{% endif %}">
+              <i class="fe fe-box side-menu__icon"></i>
+              <span class="side-menu__label">Equipment Inventory</span>
+            </a>
+          </li>
+          <li class="slide">
+            <a href="{% url 'web:equipment_qr_lookup' %}" class="side-menu__item {% if request.resolver_match.url_name == 'equipment_qr_lookup' %}active{% endif %}">
+              <i class="ri-qr-code-line side-menu__icon"></i>
+              <span class="side-menu__label">QR Asset Lookup</span>
+            </a>
+          </li>
+          <li class="slide">
+            <a href="{% url 'web:categories' %}" class="side-menu__item {% if 'categor' in request.resolver_match.url_name %}active{% endif %}">
+              <i class="fe fe-tag side-menu__icon"></i>
+              <span class="side-menu__label">Categories</span>
+            </a>
+          </li>
+          <li class="slide">
+            <a href="{% url 'web:locations' %}" class="side-menu__item {% if 'location' in request.resolver_match.url_name %}active{% endif %}">
+              <i class="fe fe-map-pin side-menu__icon"></i>
+              <span class="side-menu__label">Locations &amp; Labs</span>
+            </a>
+          </li>
+
+          <li class="slide__category"><span class="category-name">Reservations &amp; Borrowing</span></li>
+          <li class="slide">
+            <a href="{% url 'web:approval_queue' %}" class="side-menu__item {% if request.resolver_match.url_name == 'approval_queue' %}active{% endif %}">
+              <i class="fe fe-check-square side-menu__icon"></i>
+              <span class="side-menu__label">Approval Queue</span>
+              {% if pending_approvals_badge %}
+                <span class="badge bg-warning ms-auto !text-black">{{ pending_approvals_badge }}</span>
+              {% endif %}
+            </a>
+          </li>
+          <li class="slide">
+            <a href="{% url 'web:reservations_list' %}" class="side-menu__item {% if request.resolver_match.url_name in 'reservations_list,reservation_detail' %}active{% endif %}">
+              <i class="fe fe-calendar side-menu__icon"></i>
+              <span class="side-menu__label">All Reservations</span>
+            </a>
+          </li>
+          <li class="slide">
+            <a href="{% url 'web:issuance_queue' %}" class="side-menu__item {% if 'issuance' in request.resolver_match.url_name %}active{% endif %}">
+              <i class="fe fe-share side-menu__icon"></i>
+              <span class="side-menu__label">Issuance Processing</span>
+            </a>
+          </li>
+          <li class="slide">
+            <a href="{% url 'web:active_borrowings' %}" class="side-menu__item {% if request.resolver_match.url_name in 'active_borrowings,borrowing_detail,return_process' %}active{% endif %}">
+              <i class="fe fe-repeat side-menu__icon"></i>
+              <span class="side-menu__label">Active Borrowings</span>
+            </a>
+          </li>
+          <li class="slide">
+            <a href="{% url 'web:overdue_list' %}" class="side-menu__item {% if request.resolver_match.url_name == 'overdue_list' %}active{% endif %}">
+              <i class="fe fe-alert-triangle side-menu__icon"></i>
+              <span class="side-menu__label">Overdue Monitoring</span>
+              {% if overdue_badge %}
+                <span class="badge bg-danger ms-auto !text-white">{{ overdue_badge }}</span>
+              {% endif %}
+            </a>
+          </li>
+          <li class="slide">
+            <a href="{% url 'web:return_history' %}" class="side-menu__item {% if request.resolver_match.url_name == 'return_history' %}active{% endif %}">
+              <i class="fe fe-rotate-ccw side-menu__icon"></i>
+              <span class="side-menu__label">Return History</span>
+            </a>
+          </li>
+
+          <li class="slide__category"><span class="category-name">Users &amp; Governance</span></li>
+          <li class="slide">
+            <a href="{% url 'web:borrowers_list' %}" class="side-menu__item {% if request.resolver_match.url_name == 'borrowers_list' %}active{% endif %}">
+              <i class="fe fe-users side-menu__icon"></i>
+              <span class="side-menu__label">Borrowers</span>
+            </a>
+          </li>
+          {% if user.is_admin_role %}
+            <li class="slide">
+              <a href="{% url 'web:custodians_list' %}" class="side-menu__item {% if request.resolver_match.url_name in 'custodians_list,user_create,user_edit' %}active{% endif %}">
+                <i class="fe fe-shield side-menu__icon"></i>
+                <span class="side-menu__label">Custodians &amp; Admins</span>
+              </a>
+            </li>
+          {% endif %}
+          <li class="slide">
+            <a href="{% url 'web:notifications_list' %}" class="side-menu__item {% if request.resolver_match.url_name == 'notifications_list' %}active{% endif %}">
+              <i class="fe fe-bell side-menu__icon"></i>
+              <span class="side-menu__label">Notifications</span>
+              {% if unread_notifications_count %}
+                <span class="badge bg-primary ms-auto !text-white">{{ unread_notifications_count }}</span>
+              {% endif %}
+            </a>
+          </li>
+          <li class="slide">
+            <a href="{% url 'web:reports' %}" class="side-menu__item {% if request.resolver_match.url_name == 'reports' %}active{% endif %}">
+              <i class="fe fe-bar-chart-2 side-menu__icon"></i>
+              <span class="side-menu__label">Reports &amp; Analytics</span>
+            </a>
+          </li>
+          <li class="slide">
+            <a href="{% url 'web:audit_logs' %}" class="side-menu__item {% if request.resolver_match.url_name == 'audit_logs' %}active{% endif %}">
+              <i class="fe fe-activity side-menu__icon"></i>
+              <span class="side-menu__label">Audit Logs</span>
+            </a>
+          </li>
+
+          <li class="slide__category"><span class="category-name">Configuration</span></li>
+          <li class="slide">
+            <a href="{% url 'web:profile' %}" class="side-menu__item {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+              <i class="fe fe-user side-menu__icon"></i>
+              <span class="side-menu__label">My Profile</span>
+            </a>
+          </li>
+          {% if user.is_admin_role %}
+            <li class="slide">
+              <a href="{% url 'web:settings' %}" class="side-menu__item {% if request.resolver_match.url_name == 'settings' %}active{% endif %}">
+                <i class="fe fe-settings side-menu__icon"></i>
+                <span class="side-menu__label">System Settings</span>
+              </a>
+            </li>
+          {% endif %}
+          <li class="slide">
+            <a href="/api/docs/" target="_blank" class="side-menu__item">
+              <i class="fe fe-code side-menu__icon"></i>
+              <span class="side-menu__label">API Docs (Swagger)</span>
+            </a>
+          </li>
+        {% else %}
+          <li class="slide__category"><span class="category-name">Borrower Portal</span></li>
+          <li class="slide">
+            <a href="{% url 'web:borrower_portal' %}" class="side-menu__item {% if request.resolver_match.url_name == 'borrower_portal' %}active{% endif %}">
+              <i class="fe fe-home side-menu__icon"></i>
+              <span class="side-menu__label">My Portal</span>
+            </a>
+          </li>
+          <li class="slide">
+            <a href="{% url 'web:notifications_list' %}" class="side-menu__item {% if request.resolver_match.url_name == 'notifications_list' %}active{% endif %}">
+              <i class="fe fe-bell side-menu__icon"></i>
+              <span class="side-menu__label">Notifications</span>
+            </a>
+          </li>
+          <li class="slide">
+            <a href="{% url 'web:profile' %}" class="side-menu__item {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+              <i class="fe fe-user side-menu__icon"></i>
+              <span class="side-menu__label">My Profile</span>
+            </a>
+          </li>
+        {% endif %}
+      </ul>
+      <div class="slide-right" id="slide-right">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="#7b8191" width="24" height="24" viewBox="0 0 24 24">
+          <path d="M10.707 17.707 16.414 12l-5.707-5.707-1.414 1.414L13.586 12l-4.293 4.293z"></path>
+        </svg>
+      </div>
+    </nav>
+  </div>
+</aside>

@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}{{ reservation.reference_number }}{% endblock %}
+
+{% block content %}
+  <div class="md:flex block items-center justify-between my-6 page-header-breadcrumb">
+    <div>
+      <h4 class="mb-0 font-semibold text-lg">Reservation {{ reservation.reference_number }}</h4>
+      <p class="mt-0.5 mb-0 text-textmuted text-xs">Submitted {{ reservation.submitted_at|date:"M d, Y H:i" }}</p>
+    </div>
+    <div class="flex gap-2">
+      {% if reservation.is_issuable %}
+        <a href="{% url 'web:issuance_process' reservation.pk %}" class="ti-btn ti-btn-success-full text-white text-xs">
+          <i class="fe fe-share me-1"></i> Process Issuance
+        </a>
+      {% endif %}
+      <a href="{% url 'web:reservations_list' %}" class="ti-btn ti-btn-light text-xs">Back to Reservations</a>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-12 gap-x-6">
+    <div class="xl:col-span-7 col-span-12">
+      <div class="box">
+        <div class="box-header flex justify-between items-center">
+          <h4 class="box-title mb-0">Reservation &amp; Borrower Details</h4>
+          {% include "partials/status_badge.html" with kind="reservation_status" value=reservation.status label=reservation.get_status_display %}
+        </div>
+        <div class="box-body">
+          <dl class="grid grid-cols-2 gap-4 text-xs">
+            <div><dt class="text-textmuted">Equipment</dt><dd class="font-semibold"><a href="{% url 'web:equipment_detail' reservation.equipment.pk %}" class="text-primary">{{ reservation.equipment.name }} ({{ reservation.equipment.asset_code }})</a></dd></div>
+            <div><dt class="text-textmuted">Location</dt><dd class="font-semibold">{{ reservation.equipment.location.full_label }}</dd></div>
+            <div><dt class="text-textmuted">Borrower</dt><dd class="font-semibold"><a href="{% url 'web:user_detail' reservation.borrower.pk %}" class="text-primary">{{ reservation.borrower.display_name }}</a></dd></div>
+            <div><dt class="text-textmuted">University ID / Dept</dt><dd class="font-semibold">{{ reservation.borrower.university_id|default:"—" }} · {{ reservation.borrower.department|default:"—" }}</dd></div>
+            <div><dt class="text-textmuted">Requested Start</dt><dd class="font-semibold">{{ reservation.requested_start|date:"M d, Y H:i" }}</dd></div>
+            <div><dt class="text-textmuted">Requested End</dt><dd class="font-semibold">{{ reservation.requested_end|date:"M d, Y H:i" }}</dd></div>
+            <div><dt class="text-textmuted">Requested Quantity</dt><dd class="font-semibold">{{ reservation.quantity }}</dd></div>
+            <div><dt class="text-textmuted">Current Equipment Condition</dt><dd>{% include "partials/status_badge.html" with kind="condition" value=reservation.equipment.condition label=reservation.equipment.get_condition_display %}</dd></div>
+          </dl>
+
+          <div class="mt-4 pt-3 border-t border-defaultborder text-xs">
+            <div class="text-textmuted mb-1">Borrowing Purpose</div>
+            <p class="mb-0 font-medium">{{ reservation.purpose }}</p>
+          </div>
+
+          <div class="mt-4 p-3 rounded border {% if availability.available %}bg-success/5 border-success/20 text-success{% else %}bg-danger/5 border-danger/20 text-danger{% endif %} text-xs">
+            <strong>Availability Verification:</strong> {{ availability.reason }}
+          </div>
+
+          {% if reservation.reviewer %}
+            <div class="mt-4 pt-3 border-t border-defaultborder text-xs space-y-1">
+              <p class="mb-0"><strong>Reviewed By:</strong> {{ reservation.reviewer.display_name }} on {{ reservation.reviewed_at|date:"M d, Y H:i" }}</p>
+              <p class="mb-0"><strong>Review Remarks:</strong> {{ reservation.review_remarks|default:"—" }}</p>
+            </div>
+          {% endif %}
+
+          {% if reservation.cancelled_by %}
+            <div class="mt-4 pt-3 border-t border-defaultborder text-xs space-y-1 text-danger">
+              <p class="mb-0"><strong>Cancelled By:</strong> {{ reservation.cancelled_by.display_name }} on {{ reservation.cancelled_at|date:"M d, Y H:i" }}</p>
+              <p class="mb-0"><strong>Reason:</strong> {{ reservation.cancellation_reason }}</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="xl:col-span-5 col-span-12">
+      <div class="box">
+        <div class="box-header"><h4 class="box-title mb-0">Workflow Actions</h4></div>
+        <div class="box-body space-y-4">
+          {% if reservation.status == "PENDING" %}
+            <form method="post" class="space-y-3">
+              {% csrf_token %}
+              <div>
+                <label class="form-label text-xs font-medium">Review Remarks (required when rejecting)</label>
+                <textarea name="remarks" rows="3" class="form-control" placeholder="Enter approval notes or rejection reason..."></textarea>
+              </div>
+              <div class="grid grid-cols-1 gap-2">
+                <button type="submit" name="action" value="approve" class="ti-btn ti-btn-success-full text-white text-xs" {% if not availability.available %}disabled{% endif %}>
+                  <i class="fe fe-check me-1"></i> Approve Reservation
+                </button>
+                <button type="submit" name="action" value="approve_ready" class="ti-btn ti-btn-primary-full text-xs" {% if not availability.available %}disabled{% endif %}>
+                  <i class="fe fe-check-circle me-1"></i> Approve &amp; Mark Ready for Issuance
+                </button>
+                <button type="submit" name="action" value="reject" class="ti-btn ti-btn-danger-full text-white text-xs">
+                  <i class="fe fe-x-circle me-1"></i> Reject Reservation
+                </button>
+              </div>
+            </form>
+          {% elif reservation.status == "APPROVED" %}
+            <form method="post" class="space-y-3">
+              {% csrf_token %}
+              <div>
+                <label class="form-label text-xs font-medium">Remarks (optional)</label>
+                <textarea name="remarks" rows="2" class="form-control" placeholder="Notes for borrower pickup..."></textarea>
+              </div>
+              <button type="submit" name="action" value="mark_ready" class="ti-btn ti-btn-primary-full w-full text-xs">
+                Mark Ready for Issuance
+              </button>
+              <a href="{% url 'web:issuance_process' reservation.pk %}" class="ti-btn ti-btn-success-full text-white w-full text-xs text-center block">
+                Proceed to Equipment Issuance
+              </a>
+            </form>
+          {% elif reservation.status == "READY_FOR_ISSUANCE" %}
+            <a href="{% url 'web:issuance_process' reservation.pk %}" class="ti-btn ti-btn-success-full text-white w-full text-xs text-center block">
+              <i class="fe fe-share me-1"></i> Issue Equipment to Borrower
+            </a>
+          {% endif %}
+
+          {% if reservation.is_cancellable %}
+            <form method="post" class="pt-3 border-t border-defaultborder space-y-2"
+                  data-confirm="Cancel reservation {{ reservation.reference_number }}?"
+                  data-confirm-title="Cancel Reservation"
+                  data-confirm-button="Cancel Reservation">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="cancel">
+              <input type="text" name="remarks" class="form-control text-xs" placeholder="Cancellation reason">
+              <button type="submit" class="ti-btn ti-btn-light text-danger w-full text-xs">Cancel Reservation</button>
+            </form>
+          {% endif %}
+
+          {% if borrowing %}
+            <div class="p-3 rounded bg-primary/5 border border-primary/20 text-xs space-y-2">
+              <div class="font-semibold text-primary">Linked Borrowing Transaction</div>
+              <div>Reference: <strong>{{ borrowing.transaction_reference }}</strong></div>
+              <div>Status: {% include "partials/status_badge.html" with kind="borrowing_status" value=borrowing.status label=borrowing.get_status_display %}</div>
+              <a href="{% url 'web:borrowing_detail' borrowing.pk %}" class="ti-btn ti-btn-sm ti-btn-primary-full">View Borrowing Transaction</a>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
