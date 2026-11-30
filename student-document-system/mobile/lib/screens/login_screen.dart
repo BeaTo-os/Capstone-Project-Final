@@ -2,6 +2,7 @@ import "package:material_ui/material_ui.dart";
 import "package:provider/provider.dart";
 
 import "../services/auth_controller.dart";
+import "../widgets/auth_shell.dart";
 import "register_screen.dart";
 
 class LoginScreen extends StatefulWidget {
@@ -37,59 +38,44 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthController>();
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            const SizedBox(height: 32),
-            const Icon(Icons.folder_shared_outlined, size: 72, color: Color(0xFF1565C0)),
-            const SizedBox(height: 16),
-            Text("Student Documents", style: Theme.of(context).textTheme.headlineSmall, textAlign: TextAlign.center),
-            const SizedBox(height: 8),
-            const Text(
-              "Request, track, and receive academic records.",
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 32),
-            Form(
-              key: _formKey,
-              child: Column(
-                children: [
-                  TextFormField(
-                    controller: _username,
-                    decoration: const InputDecoration(labelText: "Username"),
-                    textInputAction: TextInputAction.next,
-                    validator: (value) => value == null || value.trim().isEmpty ? "Required" : null,
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _password,
-                    decoration: const InputDecoration(labelText: "Password"),
-                    obscureText: true,
-                    onFieldSubmitted: (_) => _submit(),
-                    validator: (value) => value == null || value.isEmpty ? "Required" : null,
-                  ),
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    onPressed: auth.busy ? null : _submit,
-                    child: auth.busy
-                        ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : const Text("Log in"),
-                  ),
-                  const SizedBox(height: 12),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RegisterScreen()));
-                    },
-                    child: const Text("New student? Create an account"),
-                  ),
-                ],
+    return AuthShell(
+      title: "Log in",
+      subtitle: "Request, track, and receive academic records.",
+      children: [
+        Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AuthField(
+                label: "Username",
+                icon: Icons.person_outline_rounded,
+                controller: _username,
+                textInputAction: TextInputAction.next,
+                validator: (value) => value == null || value.trim().isEmpty ? "Required" : null,
               ),
-            ),
-          ],
+              AuthField(
+                label: "Password",
+                icon: Icons.lock_outline_rounded,
+                controller: _password,
+                obscure: true,
+                onSubmitted: (_) => _submit(),
+                validator: (value) => value == null || value.isEmpty ? "Required" : null,
+              ),
+              const SizedBox(height: 8),
+              AuthPillButton(label: "Log in", busy: auth.busy, onPressed: _submit),
+              const SizedBox(height: 10),
+              AuthSwitchLink(
+                prompt: "Don't have an account?",
+                action: "Register here!",
+                onTap: () {
+                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RegisterScreen()));
+                },
+              ),
+            ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }

@@ -5,6 +5,7 @@ from .models import (
     ReleaseRecord,
     RequestAttachment,
     RequestHistory,
+    RequestRequirementCheck,
     StaffAssignment,
 )
 
@@ -63,3 +64,12 @@ class StaffAssignmentAdmin(admin.ModelAdmin):
 class ReleaseRecordAdmin(admin.ModelAdmin):
     list_display = ("request", "recipient_name", "delivery_method", "released_by", "released_at")
     list_filter = ("delivery_method",)
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(RequestRequirementCheck)
+class RequestRequirementCheckAdmin(admin.ModelAdmin):
+    list_display = ("request", "requirement", "is_complete", "checked_by", "checked_at")
+    list_filter = ("is_complete",)

@@ -1,28 +1,125 @@
 {% extends "office/base.html" %}
+{% load office_extras %}
 {% block title %}Students{% endblock %}
 {% block content %}
-<div class="my-6"><h4 class="mb-0 font-medium">Students</h4></div>
+<div class="my-6 flex justify-between items-center">
+  <h4 class="mb-0 font-medium">Students</h4>
+  {% if request.user.is_administrator %}
+  <button type="button" class="ti-btn ti-btn-primary-full !mb-0" id="student-open-create" data-create-url="{% url 'office:student-create' %}">Add Student</button>
+  {% endif %}
+</div>
 <div class="box">
-  <div class="box-header flex justify-between">
+  <div class="box-header">
     <div class="box-title">Registered students</div>
-    <form method="get"><input type="search" name="q" value="{{ request.GET.q }}" class="form-control" placeholder="Name or student number"></form>
+    <form method="get" class="office-staff-filters">
+      <input type="search" name="q" value="{{ query }}" class="form-control" placeholder="Name or username">
+      <select name="course" class="form-control">
+        <option value="">All courses</option>
+        {% for course in courses %}
+        <option value="{{ course }}" {% if current_course == course %}selected{% endif %}>{{ course }}</option>
+        {% endfor %}
+      </select>
+      <select name="year_level" class="form-control">
+        <option value="">All year levels</option>
+        {% for value, label in year_levels %}
+        <option value="{{ value }}" {% if current_year_level == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button class="ti-btn ti-btn-primary-full !mb-0" type="submit">Search</button>
+    </form>
   </div>
   <div class="box-body !p-0">
-    <table class="table min-w-full">
-      <thead><tr class="border-b"><th class="text-start">Student no.</th><th class="text-start">Name</th><th class="text-start">Course</th><th class="text-start">Year</th><th class="text-start">Username</th></tr></thead>
-      <tbody>
-        {% for student in students %}
-        <tr class="border-b">
-          <td><a class="text-primary" href="{% url 'office:student-detail' student.pk %}">{{ student.profile.student_number|default:"—" }}</a></td>
-          <td>{{ student.get_full_name|default:student.username }}</td>
-          <td>{{ student.profile.course|default:"—" }}</td>
-          <td>{{ student.profile.get_year_level_display|default:"—" }}</td>
-          <td>{{ student.username }}</td>
-        </tr>
-        {% empty %}<tr><td colspan="5" class="text-center p-4">No students found.</td></tr>{% endfor %}
-      </tbody>
-    </table>
+    <div class="table-responsive">
+      <table class="table whitespace-nowrap min-w-full">
+        <thead>
+          <tr class="border-b">
+            <th class="text-start">Name</th>
+            <th class="text-start">Email</th>
+            <th class="text-start">Course</th>
+            <th class="text-start">Year</th>
+            <th class="text-start">Username</th>
+            <th class="text-start">Account status</th>
+            <th class="text-start">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for student in students %}
+          <tr class="border-b">
+            <td>{{ student.get_full_name|default:student.username }}</td>
+            <td>{{ student.email|default:"—" }}</td>
+            <td>{{ student.profile.course|default:"—" }}</td>
+            <td>{{ student.profile.get_year_level_display|default:"—" }}</td>
+            <td>{{ student.username }}</td>
+            <td>{% if student.is_active %}<span class="badge bg-outline-success">Active</span>{% else %}<span class="badge bg-outline-danger">Inactive</span>{% endif %}</td>
+            <td class="flex flex-wrap gap-2">
+              <button type="button" class="text-primary bg-transparent border-0 p-0" data-view-open="view-student-{{ student.pk }}" data-view-title="{{ student.get_full_name|default:student.username }}">View</button>
+              <template id="view-student-{{ student.pk }}">
+                <p><strong>First name:</strong> {{ student.first_name|default:"—" }}</p>
+                <p><strong>Middle name:</strong> {{ student.profile.middle_name|default:"—" }}</p>
+                <p><strong>Last name:</strong> {{ student.last_name|default:"—" }}</p>
+                <p><strong>Email:</strong> {{ student.email|default:"—" }}</p>
+                <p><strong>Course:</strong> {{ student.profile.course|default:"—" }}</p>
+                <p><strong>Year:</strong> {{ student.profile.get_year_level_display|default:"—" }}</p>
+                <p><strong>Username:</strong> {{ student.username }}</p>
+                <p><strong>Account status:</strong> {% if student.is_active %}<span class="badge bg-outline-success">Active</span>{% else %}<span class="badge bg-outline-danger">Inactive</span>{% endif %}</p>
+                <p><strong>Contact:</strong> {{ student.profile.contact_number|default:"—" }}</p>
+                <p><strong>Address:</strong> {{ student.profile.address|default:"—" }}</p>
+                <div class="box mt-3 mb-0">
+                  <div class="box-header"><div class="box-title">Requests</div></div>
+                  <div class="box-body !p-0">
+                    <div class="table-responsive">
+                      <table class="table min-w-full">
+                        <thead><tr class="border-b"><th class="text-start">Number</th><th class="text-start">Document</th><th class="text-start">Status</th></tr></thead>
+                        <tbody>
+                          {% for item in student.document_requests.all|slice:":8" %}
+                          <tr class="border-b">
+                            <td><a class="text-primary" href="{% url 'office:request-detail' item.pk %}?stage=all">{{ item.request_number }}</a></td>
+                            <td>{{ item.document_type.name }}</td>
+                            <td><span class="badge {{ item.status|status_badge }}">{{ item.status|status_label }}</span></td>
+                          </tr>
+                          {% empty %}<tr><td colspan="3" class="p-4">No requests.</td></tr>{% endfor %}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </template>
+              {% if request.user.is_administrator %}
+              <button
+                type="button"
+                class="text-primary bg-transparent border-0 p-0"
+                data-student-edit
+                data-edit-url="{% url 'office:student-edit' student.pk %}"
+                data-next="list"
+                data-first-name="{{ student.first_name }}"
+                data-middle-name="{{ student.profile.middle_name }}"
+                data-last-name="{{ student.last_name }}"
+                data-email="{{ student.email }}"
+                data-course="{{ student.profile.course }}"
+                data-year="{{ student.profile.year_level }}"
+                data-username="{{ student.username }}"
+                data-contact="{{ student.profile.contact_number }}"
+                data-address="{{ student.profile.address }}"
+                data-active="{% if student.is_active %}1{% else %}0{% endif %}"
+              >Edit</button>
+              {% if student.is_active %}
+              <form method="post" action="{% url 'office:student-status' student.pk %}" data-swal-title="Deactivate student" data-swal="Request history will be kept." data-swal-confirm="Deactivate">
+                {% csrf_token %}
+                <button type="submit" class="text-danger bg-transparent border-0 p-0">Deactivate</button>
+              </form>
+              {% endif %}
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}<tr><td colspan="7" class="text-center p-4">No students found.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
   </div>
   {% include "office/includes/pagination.html" %}
 </div>
+{% if request.user.is_administrator %}
+{% include "office/includes/student_edit_modal.html" %}
+{% endif %}
+{% include "office/includes/record_view_modal.html" %}
 {% endblock %}

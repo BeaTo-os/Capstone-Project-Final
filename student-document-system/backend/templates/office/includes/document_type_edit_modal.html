@@ -1,0 +1,420 @@
+<div id="doctype-edit-modal" class="office-modal {% if not open_edit_modal %}hidden{% endif %}" aria-hidden="{% if open_edit_modal %}false{% else %}true{% endif %}" {% if open_create_modal %}data-open-create="1"{% endif %}>
+  <div class="office-modal__backdrop" data-doctype-close></div>
+  <div class="office-modal__dialog office-modal__dialog--form" role="dialog" aria-modal="true" aria-labelledby="doctype-edit-title">
+    <div class="office-modal__header">
+      <h5 id="doctype-edit-title" class="mb-0 font-medium">{% if open_create_modal %}Add document type{% else %}Edit document type{% endif %}</h5>
+      <button type="button" class="office-modal__close" data-doctype-close aria-label="Close">&times;</button>
+    </div>
+    <form method="post" id="doctype-edit-form" action="{% if open_create_modal %}{% url 'office:document-type-create' %}{% elif edit_form.instance.pk %}{% url 'office:document-type-edit' edit_form.instance.pk %}{% else %}#{% endif %}">
+      {% csrf_token %}
+      <input type="hidden" name="modal" value="1">
+      <input type="hidden" name="next" id="doctype-edit-next" value="{{ edit_next|default:'list' }}">
+      <div class="office-modal__body">
+        <div class="office-form-grid">
+          <div class="office-form-field mb-3">
+            <label class="form-label" for="doctype-edit-name">Document name</label>
+            <input class="form-control w-full !rounded-md" type="text" name="name" id="doctype-edit-name" required value="{{ edit_form.name.value|default:'' }}">
+            {% if edit_form.name.errors %}<div class="text-danger text-sm">{{ edit_form.name.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="office-form-field mb-3">
+            <label class="form-label" for="doctype-edit-code">Abbreviation</label>
+            <input class="form-control w-full !rounded-md" type="text" name="code" id="doctype-edit-code" maxlength="50" required value="{{ edit_form.code.value|default:'' }}">
+            {% if edit_form.code.errors %}<div class="text-danger text-sm">{{ edit_form.code.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="office-form-field office-form-field-full mb-3">
+            <label class="form-label" for="doctype-edit-description">Description</label>
+            <textarea class="form-control w-full !rounded-md" name="description" id="doctype-edit-description" rows="3" required>{{ edit_form.description.value|default:'' }}</textarea>
+            {% if edit_form.description.errors %}<div class="text-danger text-sm">{{ edit_form.description.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="office-form-field office-form-field-full mb-3">
+            <label class="form-label" for="doctype-edit-guidelines">Guidelines</label>
+            <textarea class="form-control w-full !rounded-md" name="guidelines" id="doctype-edit-guidelines" rows="4" required>{{ edit_form.guidelines.value|default:'' }}</textarea>
+            {% if edit_form.guidelines.errors %}<div class="text-danger text-sm">{{ edit_form.guidelines.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="office-form-field office-form-field-full mb-1">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="is_active" id="doctype-edit-active" {% if edit_form.is_active.value or open_create_modal %}checked{% endif %}>
+              <label class="form-check-label" for="doctype-edit-active">Available for requests</label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+    {% if with_requirements %}
+    <div id="doctype-req-section" class="{% if not open_create_modal %}hidden{% endif %} border-t border-slate-200">
+      <div class="office-modal__header">
+        <div>
+          <h5 class="mb-0 font-medium">Document requirements</h5>
+          <p class="text-textmuted text-sm mb-0 mt-1">Add or edit the files students must upload.</p>
+        </div>
+        <button type="button" class="ti-btn ti-btn-primary-full !mb-0" id="doctype-add-req">Add requirement</button>
+      </div>
+      <div class="office-modal__body !pt-0">
+        <div class="table-responsive">
+          <table class="table min-w-full">
+            <thead>
+              <tr class="border-b">
+                <th class="text-start">Requirement</th>
+                <th class="text-start">Instructions</th>
+                <th class="text-start">Required</th>
+                <th class="text-start">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="doctype-req-list"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+    <div class="office-modal__footer">
+      <button type="button" class="ti-btn ti-btn-light !mb-0" data-doctype-close>Cancel</button>
+      <button type="submit" form="doctype-edit-form" class="ti-btn ti-btn-primary-full !mb-0" id="doctype-edit-save">{% if open_create_modal %}Save{% else %}Save changes{% endif %}</button>
+    </div>
+  </div>
+</div>
+{% if with_requirements %}
+{% if pending_requirements %}{{ pending_requirements|json_script:"pending-requirements" }}{% endif %}
+<div id="catalog-req-add-modal" class="office-modal office-modal--top hidden" aria-hidden="true">
+  <div class="office-modal__backdrop" data-catalog-req-close></div>
+  <div class="office-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="catalog-req-add-title">
+    <div class="office-modal__header">
+      <h5 id="catalog-req-add-title" class="mb-0 font-medium">Add requirement</h5>
+      <button type="button" class="office-modal__close" data-catalog-req-close aria-label="Close">&times;</button>
+    </div>
+    <form method="post" id="catalog-req-add-form" action="#">
+      {% csrf_token %}
+      <input type="hidden" name="next" id="catalog-req-add-next" value="">
+      <div class="office-modal__body">
+        <div class="office-form-field mb-3">
+          <label class="form-label" for="catalog-req-add-name">Requirement name</label>
+          <input class="form-control w-full !rounded-md" type="text" name="name" id="catalog-req-add-name" required placeholder="e.g. Valid school ID">
+        </div>
+        <div class="office-form-field mb-3">
+          <label class="form-label" for="catalog-req-add-description">Instructions</label>
+          <textarea class="form-control w-full !rounded-md" name="description" id="catalog-req-add-description" rows="3" placeholder="Upload instructions for students"></textarea>
+        </div>
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="is_mandatory" id="catalog-req-add-mandatory" checked>
+          <label class="form-check-label" for="catalog-req-add-mandatory">Required</label>
+        </div>
+      </div>
+      <div class="office-modal__footer">
+        <button type="button" class="ti-btn ti-btn-light !mb-0" data-catalog-req-close>Cancel</button>
+        <button type="submit" class="ti-btn ti-btn-primary-full !mb-0">Save requirement</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div id="catalog-req-edit-modal" class="office-modal office-modal--top hidden" aria-hidden="true">
+  <div class="office-modal__backdrop" data-catalog-req-close></div>
+  <div class="office-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="catalog-req-edit-title">
+    <div class="office-modal__header">
+      <h5 id="catalog-req-edit-title" class="mb-0 font-medium">Edit requirement</h5>
+      <button type="button" class="office-modal__close" data-catalog-req-close aria-label="Close">&times;</button>
+    </div>
+    <form method="post" id="catalog-req-edit-form" action="#">
+      {% csrf_token %}
+      <input type="hidden" name="next" id="catalog-req-edit-next" value="">
+      <div class="office-modal__body">
+        <div class="office-form-field mb-3">
+          <label class="form-label" for="catalog-req-edit-name">Requirement name</label>
+          <input class="form-control w-full !rounded-md" type="text" name="name" id="catalog-req-edit-name" required>
+        </div>
+        <div class="office-form-field mb-3">
+          <label class="form-label" for="catalog-req-edit-description">Instructions</label>
+          <textarea class="form-control w-full !rounded-md" name="description" id="catalog-req-edit-description" rows="3"></textarea>
+        </div>
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="is_mandatory" id="catalog-req-edit-mandatory">
+          <label class="form-check-label" for="catalog-req-edit-mandatory">Required</label>
+        </div>
+      </div>
+      <div class="office-modal__footer">
+        <button type="button" class="ti-btn ti-btn-light !mb-0" data-catalog-req-close>Cancel</button>
+        <button type="submit" class="ti-btn ti-btn-primary-full !mb-0">Save changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+<script>
+(function () {
+  const modal = document.getElementById("doctype-edit-modal");
+  const form = document.getElementById("doctype-edit-form");
+  if (!modal || !form) return;
+
+  function openModal() {
+    modal.classList.remove("hidden");
+    modal.setAttribute("aria-hidden", "false");
+    document.body.classList.add("overflow-hidden");
+  }
+  function closeModal() {
+    modal.classList.add("hidden");
+    modal.setAttribute("aria-hidden", "true");
+    if (!document.querySelector(".office-modal:not(.hidden)")) {
+      document.body.classList.remove("overflow-hidden");
+    }
+  }
+
+  const reqSection = document.getElementById("doctype-req-section");
+  const reqList = document.getElementById("doctype-req-list");
+  const addModal = document.getElementById("catalog-req-add-modal");
+  const editReqModal = document.getElementById("catalog-req-edit-modal");
+  const csrf = form.querySelector("input[name=csrfmiddlewaretoken]");
+  const saveButton = document.getElementById("doctype-edit-save");
+  const title = document.getElementById("doctype-edit-title");
+  let pendingMode = false;
+  let pending = [];
+  let pendingEditIndex = -1;
+
+  function clearPendingInputs() {
+    form.querySelectorAll("[data-pending-req]").forEach((node) => node.remove());
+  }
+
+  function syncPendingInputs() {
+    clearPendingInputs();
+    pending.forEach((req) => {
+      [
+        ["requirement_name", req.name],
+        ["requirement_description", req.description || ""],
+        ["requirement_mandatory", req.mandatory ? "1" : "0"],
+      ].forEach(([name, value]) => {
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = name;
+        input.value = value;
+        input.dataset.pendingReq = "1";
+        form.append(input);
+      });
+    });
+  }
+
+  function openLayer(el) {
+    if (!el) return;
+    el.classList.remove("hidden");
+    el.setAttribute("aria-hidden", "false");
+  }
+  function closeLayer(el) {
+    if (!el) return;
+    el.classList.add("hidden");
+    el.setAttribute("aria-hidden", "true");
+  }
+
+  function renderRequirements(items, returnUrl) {
+    if (!reqList) return;
+    reqList.replaceChildren();
+    if (!items.length) {
+      const row = document.createElement("tr");
+      row.innerHTML = '<td colspan="4" class="p-4 text-textmuted">No requirements yet. Click Add requirement to create one.</td>';
+      reqList.append(row);
+      return;
+    }
+    items.forEach((req, index) => {
+      const row = document.createElement("tr");
+      row.className = "border-b align-top";
+      const name = document.createElement("td");
+      name.className = "font-semibold";
+      name.textContent = req.name;
+      const instructions = document.createElement("td");
+      instructions.className = "max-w-xs whitespace-normal";
+      instructions.textContent = req.description || "—";
+      const required = document.createElement("td");
+      const badge = document.createElement("span");
+      badge.className = "badge " + (req.mandatory ? "bg-outline-primary" : "bg-outline-secondary");
+      badge.textContent = req.mandatory ? "Required" : "Optional";
+      required.append(badge);
+      const actions = document.createElement("td");
+      actions.className = "whitespace-nowrap";
+      const wrap = document.createElement("div");
+      wrap.className = "flex flex-wrap gap-3";
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = "text-primary bg-transparent border-0 p-0";
+      edit.textContent = "Edit";
+      edit.addEventListener("click", () => {
+        if (pendingMode) {
+          pendingEditIndex = index;
+        }
+        const editForm = document.getElementById("catalog-req-edit-form");
+        editForm.action = pendingMode ? "#" : req.editUrl;
+        document.getElementById("catalog-req-edit-next").value = returnUrl;
+        document.getElementById("catalog-req-edit-name").value = req.name || "";
+        document.getElementById("catalog-req-edit-description").value = req.description || "";
+        document.getElementById("catalog-req-edit-mandatory").checked = !!req.mandatory;
+        openLayer(editReqModal);
+      });
+      const del = document.createElement("form");
+      del.method = "post";
+      del.action = pendingMode ? "#" : req.deleteUrl;
+      if (!pendingMode) {
+        del.dataset.swalTitle = "Delete requirement";
+        del.dataset.swal = "This requirement will be removed.";
+        del.dataset.swalConfirm = "Delete";
+      }
+      del.addEventListener("submit", (event) => {
+        if (!pendingMode) return;
+        event.preventDefault();
+        event.stopPropagation();
+        pending.splice(index, 1);
+        syncPendingInputs();
+        renderRequirements(pending, "");
+      });
+      const token = document.createElement("input");
+      token.type = "hidden";
+      token.name = "csrfmiddlewaretoken";
+      token.value = csrf ? csrf.value : "";
+      const next = document.createElement("input");
+      next.type = "hidden";
+      next.name = "next";
+      next.value = returnUrl;
+      const delButton = document.createElement("button");
+      delButton.type = "submit";
+      delButton.className = "text-danger bg-transparent border-0 p-0";
+      delButton.textContent = "Delete";
+      del.append(token, next, delButton);
+      wrap.append(edit, del);
+      actions.append(wrap);
+      row.append(name, instructions, required, actions);
+      reqList.append(row);
+    });
+  }
+
+  function beginCreate(createUrl) {
+    pendingMode = true;
+    pending = [];
+    pendingEditIndex = -1;
+    clearPendingInputs();
+    form.action = createUrl || "#";
+    if (title) title.textContent = "Add document type";
+    if (saveButton) saveButton.textContent = "Save";
+    document.getElementById("doctype-edit-name").value = "";
+    document.getElementById("doctype-edit-code").value = "";
+    document.getElementById("doctype-edit-description").value = "";
+    document.getElementById("doctype-edit-guidelines").value = "";
+    document.getElementById("doctype-edit-active").checked = true;
+    if (reqSection) {
+      reqSection.classList.remove("hidden");
+      renderRequirements(pending, "");
+    }
+    openModal();
+  }
+
+  const createButton = document.getElementById("doctype-open-create");
+  if (createButton) {
+    createButton.addEventListener("click", () => beginCreate(createButton.getAttribute("data-create-url")));
+  }
+
+  document.querySelectorAll("[data-doctype-edit]").forEach((button) => {
+    button.addEventListener("click", () => {
+      pendingMode = false;
+      pending = [];
+      clearPendingInputs();
+      if (title) title.textContent = "Edit document type";
+      if (saveButton) saveButton.textContent = "Save changes";
+      form.action = button.getAttribute("data-edit-url") || "#";
+      document.getElementById("doctype-edit-next").value = button.getAttribute("data-next") || "list";
+      document.getElementById("doctype-edit-name").value = button.getAttribute("data-name") || "";
+      document.getElementById("doctype-edit-code").value = button.getAttribute("data-code") || "";
+      document.getElementById("doctype-edit-description").value = button.getAttribute("data-description") || "";
+      document.getElementById("doctype-edit-guidelines").value = button.getAttribute("data-guidelines") || "";
+      document.getElementById("doctype-edit-active").checked = button.getAttribute("data-active") === "1";
+      if (reqSection) {
+        const addUrl = button.getAttribute("data-add-url") || "";
+        const returnUrl = button.getAttribute("data-return-url") || "";
+        if (addUrl) {
+          reqSection.classList.remove("hidden");
+          document.getElementById("catalog-req-add-form").action = addUrl;
+          document.getElementById("catalog-req-add-next").value = returnUrl;
+          const data = document.getElementById(button.getAttribute("data-reqs-id"));
+          let items = [];
+          try {
+            items = data ? JSON.parse(data.textContent || "[]") : [];
+          } catch (error) {
+            items = [];
+          }
+          renderRequirements(items, returnUrl);
+        } else {
+          reqSection.classList.add("hidden");
+        }
+      }
+      openModal();
+    });
+  });
+
+  const addButton = document.getElementById("doctype-add-req");
+  const addForm = document.getElementById("catalog-req-add-form");
+  const editReqForm = document.getElementById("catalog-req-edit-form");
+  if (addButton && addModal) {
+    addButton.addEventListener("click", () => {
+      document.getElementById("catalog-req-add-name").value = "";
+      document.getElementById("catalog-req-add-description").value = "";
+      document.getElementById("catalog-req-add-mandatory").checked = true;
+      openLayer(addModal);
+    });
+  }
+  if (addForm) {
+    addForm.addEventListener("submit", (event) => {
+      if (!pendingMode) return;
+      event.preventDefault();
+      const name = document.getElementById("catalog-req-add-name").value.trim();
+      if (!name) return;
+      pending.push({
+        name: name,
+        description: document.getElementById("catalog-req-add-description").value.trim(),
+        mandatory: document.getElementById("catalog-req-add-mandatory").checked,
+      });
+      syncPendingInputs();
+      renderRequirements(pending, "");
+      closeLayer(addModal);
+    });
+  }
+  if (editReqForm) {
+    editReqForm.addEventListener("submit", (event) => {
+      if (!pendingMode) return;
+      event.preventDefault();
+      const name = document.getElementById("catalog-req-edit-name").value.trim();
+      if (!name || pendingEditIndex < 0) return;
+      pending[pendingEditIndex] = {
+        name: name,
+        description: document.getElementById("catalog-req-edit-description").value.trim(),
+        mandatory: document.getElementById("catalog-req-edit-mandatory").checked,
+      };
+      syncPendingInputs();
+      renderRequirements(pending, "");
+      closeLayer(editReqModal);
+    });
+  }
+  if (modal.dataset.openCreate === "1") {
+    pendingMode = true;
+    const stored = document.getElementById("pending-requirements");
+    pending = stored ? JSON.parse(stored.textContent || "[]") : [];
+    syncPendingInputs();
+    if (reqSection) {
+      reqSection.classList.remove("hidden");
+      renderRequirements(pending, "");
+    }
+  }
+  document.querySelectorAll("[data-catalog-req-close]").forEach((el) => {
+    el.addEventListener("click", () => closeLayer(el.closest(".office-modal")));
+  });
+
+  modal.querySelectorAll("[data-doctype-close]").forEach((el) => {
+    el.addEventListener("click", closeModal);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (addModal && !addModal.classList.contains("hidden")) {
+      closeLayer(addModal);
+      return;
+    }
+    if (editReqModal && !editReqModal.classList.contains("hidden")) {
+      closeLayer(editReqModal);
+      return;
+    }
+    if (!modal.classList.contains("hidden")) closeModal();
+  });
+  if (!modal.classList.contains("hidden")) {
+    document.body.classList.add("overflow-hidden");
+  }
+})();
+</script>

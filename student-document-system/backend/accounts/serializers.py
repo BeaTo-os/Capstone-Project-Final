@@ -14,6 +14,7 @@ class ProfileSerializer(serializers.ModelSerializer):
         fields = [
             "student_number",
             "employee_id",
+            "middle_name",
             "course",
             "year_level",
             "contact_number",
@@ -46,6 +47,7 @@ class RegisterSerializer(serializers.Serializer):
     email = serializers.EmailField(required=False, allow_blank=True)
     first_name = serializers.CharField(max_length=150)
     last_name = serializers.CharField(max_length=150)
+    middle_name = serializers.CharField(max_length=150, required=False, allow_blank=True)
     student_number = serializers.CharField(max_length=30)
     course = serializers.CharField(max_length=150)
     year_level = serializers.ChoiceField(choices=Profile.YearLevel.choices)
@@ -75,6 +77,7 @@ class RegisterSerializer(serializers.Serializer):
         validated_data.pop("password_confirm")
         profile_fields = {
             "student_number": validated_data.pop("student_number"),
+            "middle_name": validated_data.pop("middle_name", ""),
             "course": validated_data.pop("course"),
             "year_level": validated_data.pop("year_level"),
             "contact_number": validated_data.pop("contact_number", ""),

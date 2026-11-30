@@ -3,21 +3,21 @@
 {% block title %}{{ equipment.asset_code }} — {{ equipment.name }}{% endblock %}
 
 {% block content %}
-  <div class="md:flex block items-center justify-between my-6 page-header-breadcrumb">
+  <div class="page-header-breadcrumb">
     <div>
-      <h4 class="mb-0 text-defaulttextcolor font-semibold text-lg">{{ equipment.name }}</h4>
-      <p class="mt-0.5 mb-0 text-textmuted text-xs">Asset Code: <strong>{{ equipment.asset_code }}</strong> · QR ID: <span class="font-mono">{{ equipment.qr_identifier }}</span></p>
+      <h4>{{ equipment.name }}</h4>
+      <p class="text-textmuted">Asset Code: <strong>{{ equipment.asset_code }}</strong> · QR ID: <span class="font-mono">{{ equipment.qr_identifier }}</span></p>
     </div>
-    <div class="mt-2 md:mt-0 flex items-center gap-2 flex-wrap">
-      <a href="{% url 'web:equipment_edit' equipment.pk %}" class="ti-btn ti-btn-primary-full !py-1.5 !px-3 text-xs"><i class="fe fe-edit-2 me-1"></i> Edit</a>
-      <a href="{% url 'web:equipment_qr_label' equipment.pk %}" class="ti-btn ti-btn-light !py-1.5 !px-3 text-xs"><i class="fe fe-printer me-1"></i> Print QR Label</a>
-      <a href="{% url 'web:equipment_qr_download' equipment.pk %}" class="ti-btn ti-btn-light !py-1.5 !px-3 text-xs"><i class="fe fe-download me-1"></i> Download QR</a>
-      <form method="post" action="{% url 'web:equipment_toggle_active' equipment.pk %}"
+    <div>
+      <a href="{% url 'web:equipment_edit' equipment.pk %}" class="ti-btn ti-btn-primary-full"><i class="lu-pencil" aria-hidden="true"></i> Edit</a>
+      <a href="{% url 'web:equipment_qr_label' equipment.pk %}" class="ti-btn ti-btn-light"><i class="lu-printer" aria-hidden="true"></i> Print QR Label</a>
+      <a href="{% url 'web:equipment_qr_download' equipment.pk %}" class="ti-btn ti-btn-light"><i class="lu-download" aria-hidden="true"></i> Download QR</a>
+      <form method="post" action="{% url 'web:equipment_toggle_active' equipment.pk %}" class="inline-block"
             data-confirm="{% if equipment.is_active %}Deactivate {{ equipment.asset_code }}? Inactive equipment cannot be newly reserved or issued.{% else %}Reactivate {{ equipment.asset_code }}?{% endif %}"
             data-confirm-title="{% if equipment.is_active %}Deactivate Equipment{% else %}Reactivate Equipment{% endif %}"
             data-confirm-button="{% if equipment.is_active %}Deactivate{% else %}Activate{% endif %}">
         {% csrf_token %}
-        <button type="submit" class="ti-btn {% if equipment.is_active %}ti-btn-danger-full{% else %}ti-btn-success-full{% endif %} text-white !py-1.5 !px-3 text-xs">
+        <button type="submit" class="ti-btn {% if equipment.is_active %}ti-btn-danger-light{% else %}ti-btn-success-full{% endif %}">
           {% if equipment.is_active %}Deactivate{% else %}Activate{% endif %}
         </button>
       </form>
@@ -25,42 +25,42 @@
   </div>
 
   <div class="grid grid-cols-12 gap-x-6">
-    <!-- Left Details Card -->
+    <!-- Main column -->
     <div class="xl:col-span-8 col-span-12">
       <div class="box">
-        <div class="box-header flex justify-between items-center">
-          <h4 class="box-title mb-0">Equipment Specifications</h4>
-          <div class="flex gap-2">
+        <div class="box-header">
+          <h4 class="box-title">Equipment Specifications</h4>
+          <div class="flex flex-wrap gap-2">
             {% include "partials/status_badge.html" with kind="condition" value=equipment.condition label=equipment.get_condition_display %}
             {% include "partials/status_badge.html" with kind="equipment_status" value=equipment.status label=equipment.get_status_display %}
           </div>
         </div>
         <div class="box-body">
-          <div class="grid grid-cols-12 gap-4">
+          <div class="grid grid-cols-12 gap-x-6 gap-y-4">
             {% if equipment.image %}
               <div class="md:col-span-4 col-span-12">
-                <img src="{{ equipment.image.url }}" alt="{{ equipment.name }}" class="w-full h-48 object-cover rounded border border-defaultborder">
+                <img src="{{ equipment.image.url }}" alt="{{ equipment.name }}" class="w-full h-48 object-cover rounded-lg border border-defaultborder">
               </div>
             {% endif %}
             <div class="{% if equipment.image %}md:col-span-8{% else %}md:col-span-12{% endif %} col-span-12">
-              <dl class="grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
-                <div><dt class="text-textmuted">Asset Code</dt><dd class="font-semibold">{{ equipment.asset_code }}</dd></div>
-                <div><dt class="text-textmuted">Serial Number</dt><dd class="font-semibold">{{ equipment.serial_number|default:"—" }}</dd></div>
-                <div><dt class="text-textmuted">Category</dt><dd class="font-semibold">{{ equipment.category.name }}</dd></div>
-                <div><dt class="text-textmuted">Location</dt><dd class="font-semibold">{{ equipment.location.full_label }}</dd></div>
-                <div><dt class="text-textmuted">Laboratory / Office</dt><dd class="font-semibold">{{ equipment.laboratory_or_office|default:"—" }}</dd></div>
-                <div><dt class="text-textmuted">Brand / Model</dt><dd class="font-semibold">{{ equipment.brand|default:"—" }} {{ equipment.model }}</dd></div>
-                <div><dt class="text-textmuted">Quantity (Available / Total)</dt><dd class="font-semibold">{{ equipment.available_quantity }} / {{ equipment.total_quantity }}</dd></div>
-                <div><dt class="text-textmuted">Assigned Custodian</dt><dd class="font-semibold">{{ equipment.assigned_custodian.display_name|default:"Unassigned" }}</dd></div>
-                <div><dt class="text-textmuted">Acquisition Date</dt><dd class="font-semibold">{{ equipment.acquisition_date|date:"M d, Y"|default:"—" }}</dd></div>
-                <div><dt class="text-textmuted">Acquisition Cost</dt><dd class="font-semibold">{% if equipment.acquisition_cost %}₱{{ equipment.acquisition_cost }}{% else %}—{% endif %}</dd></div>
-                <div><dt class="text-textmuted">Registered By</dt><dd class="font-semibold">{{ equipment.registered_by.display_name }}</dd></div>
-                <div><dt class="text-textmuted">Last Updated</dt><dd class="font-semibold">{{ equipment.updated_at|date:"M d, Y H:i" }}</dd></div>
+              <dl class="uems-dl">
+                <div><dt>Asset code</dt><dd>{{ equipment.asset_code }}</dd></div>
+                <div><dt>Serial number</dt><dd>{{ equipment.serial_number|default:"—" }}</dd></div>
+                <div><dt>Category</dt><dd>{{ equipment.category.name }}</dd></div>
+                <div><dt>Location</dt><dd>{{ equipment.location.full_label }}</dd></div>
+                <div><dt>Laboratory / Office</dt><dd>{{ equipment.laboratory_or_office|default:"—" }}</dd></div>
+                <div><dt>Brand / Model</dt><dd>{{ equipment.brand|default:"—" }} {{ equipment.model }}</dd></div>
+                <div><dt>Quantity (Available / Total)</dt><dd>{{ equipment.available_quantity }} / {{ equipment.total_quantity }}</dd></div>
+                <div><dt>Assigned custodian</dt><dd>{{ equipment.assigned_custodian.display_name|default:"Unassigned" }}</dd></div>
+                <div><dt>Acquisition date</dt><dd>{{ equipment.acquisition_date|date:"M d, Y"|default:"—" }}</dd></div>
+                <div><dt>Acquisition cost</dt><dd>{% if equipment.acquisition_cost %}₱{{ equipment.acquisition_cost }}{% else %}—{% endif %}</dd></div>
+                <div><dt>Registered by</dt><dd>{{ equipment.registered_by.display_name }}</dd></div>
+                <div><dt>Last updated</dt><dd>{{ equipment.updated_at|date:"M d, Y H:i" }}</dd></div>
               </dl>
               {% if equipment.description %}
-                <div class="mt-4 pt-3 border-t border-defaultborder text-xs">
-                  <div class="text-textmuted mb-1">Description</div>
-                  <p class="mb-0 text-defaulttextcolor">{{ equipment.description }}</p>
+                <div class="uems-section mt-5">
+                  <h5 class="uems-section__title">Description</h5>
+                  <p class="mb-0">{{ equipment.description }}</p>
                 </div>
               {% endif %}
             </div>
@@ -70,12 +70,12 @@
 
       <!-- Reservation & Borrowing History -->
       <div class="box">
-        <div class="box-header"><h4 class="box-title mb-0">Borrowing &amp; Reservation History</h4></div>
+        <div class="box-header"><h4 class="box-title">Borrowing &amp; Reservation History</h4></div>
         <div class="box-body !p-0">
           <div class="table-responsive">
-            <table class="table whitespace-nowrap min-w-full">
+            <table class="table whitespace-nowrap">
               <thead>
-                <tr class="border-b border-defaultborder">
+                <tr>
                   <th class="text-start">Transaction</th>
                   <th class="text-start">Borrower</th>
                   <th class="text-start">Issued / Expected</th>
@@ -85,15 +85,15 @@
               </thead>
               <tbody>
                 {% for b in borrowings %}
-                  <tr class="border-b border-defaultborder">
+                  <tr>
                     <td><a href="{% url 'web:borrowing_detail' b.pk %}" class="text-primary font-medium">{{ b.transaction_reference }}</a></td>
                     <td>{{ b.borrower.display_name }}</td>
-                    <td class="text-xs">{{ b.issued_at|date:"M d, Y" }} → {{ b.expected_return_at|date:"M d, Y" }}</td>
-                    <td class="text-xs">{{ b.get_condition_before_release_display }} → {{ b.get_condition_on_return_display|default:"Pending" }}</td>
+                    <td>{{ b.issued_at|date:"M d, Y" }} → {{ b.expected_return_at|date:"M d, Y" }}</td>
+                    <td>{{ b.get_condition_before_release_display }} → {{ b.get_condition_on_return_display|default:"Pending" }}</td>
                     <td>{% include "partials/status_badge.html" with kind="borrowing_status" value=b.status label=b.get_status_display %}</td>
                   </tr>
                 {% empty %}
-                  <tr><td colspan="5" class="text-center py-5 text-xs text-textmuted">No borrowing history yet.</td></tr>
+                  <tr><td colspan="5" class="text-center">No borrowing history yet.</td></tr>
                 {% endfor %}
               </tbody>
             </table>
@@ -102,10 +102,10 @@
       </div>
     </div>
 
-    <!-- Right QR & Audit Card -->
+    <!-- Side column -->
     <div class="xl:col-span-4 col-span-12">
       <div class="box">
-        <div class="box-header"><h4 class="box-title mb-0">QR Identification Label</h4></div>
+        <div class="box-header"><h4 class="box-title">QR Identification Label</h4></div>
         <div class="box-body text-center">
           {% if equipment.qr_code_image %}
             <img src="{{ equipment.qr_code_image.url }}" alt="QR Code {{ equipment.qr_identifier }}" class="uems-qr-large mx-auto mb-3">
@@ -124,37 +124,46 @@
       </div>
 
       <div class="box">
-        <div class="box-header"><h4 class="box-title mb-0">Recent Reservations</h4></div>
-        <div class="box-body !p-0">
-          <ul class="divide-y divide-defaultborder mb-0">
-            {% for res in reservations %}
-              <li class="p-3 flex items-center justify-between text-xs">
-                <div>
-                  <a href="{% url 'web:reservation_detail' res.pk %}" class="font-semibold text-primary">{{ res.reference_number }}</a>
-                  <div class="text-textmuted">{{ res.borrower.display_name }} · {{ res.requested_start|date:"M d H:i" }}</div>
-                </div>
-                {% include "partials/status_badge.html" with kind="reservation_status" value=res.status label=res.get_status_display %}
-              </li>
-            {% empty %}
-              <li class="p-4 text-center text-xs text-textmuted">No reservations yet.</li>
-            {% endfor %}
-          </ul>
+        <div class="box-header"><h4 class="box-title">Recent Reservations</h4></div>
+        <div class="box-body">
+          {% if reservations %}
+            <ul class="uems-feed">
+              {% for res in reservations %}
+                <li class="uems-feed__item">
+                  <div class="uems-feed__body">
+                    <a href="{% url 'web:reservation_detail' res.pk %}" class="uems-feed__ref text-primary">{{ res.reference_number }}</a>
+                    <div class="uems-feed__meta">{{ res.borrower.display_name }} · {{ res.requested_start|date:"M d H:i" }}</div>
+                  </div>
+                  <div class="uems-feed__side">
+                    {% include "partials/status_badge.html" with kind="reservation_status" value=res.status label=res.get_status_display %}
+                  </div>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="text-textmuted mb-0">No reservations yet.</p>
+          {% endif %}
         </div>
       </div>
 
       <div class="box">
-        <div class="box-header"><h4 class="box-title mb-0">Equipment Audit Trail</h4></div>
+        <div class="box-header"><h4 class="box-title">Equipment Audit Trail</h4></div>
         <div class="box-body">
-          <ul class="space-y-2 mb-0 text-xs">
-            {% for log in audits %}
-              <li class="pb-2 border-b border-defaultborder last:border-b-0">
-                <div class="font-semibold">{{ log.action }}</div>
-                <div class="text-textmuted">{{ log.actor.display_name|default:"System" }} · {{ log.created_at|date:"M d, Y H:i" }}</div>
-              </li>
-            {% empty %}
-              <li class="text-textmuted">No audit events logged yet.</li>
-            {% endfor %}
-          </ul>
+          {% if audits %}
+            <ul class="uems-feed">
+              {% for log in audits %}
+                <li class="uems-feed__item">
+                  <span class="uems-feed__icon" aria-hidden="true"><i class="lu-history"></i></span>
+                  <div class="uems-feed__body">
+                    <div class="uems-feed__title">{{ log.action }}</div>
+                    <div class="uems-feed__meta">{{ log.actor.display_name|default:"System" }} · {{ log.created_at|date:"M d, Y H:i" }}</div>
+                  </div>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="text-textmuted mb-0">No audit events logged yet.</p>
+          {% endif %}
         </div>
       </div>
     </div>

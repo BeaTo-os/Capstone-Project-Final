@@ -3,64 +3,75 @@
 {% block title %}Reservations{% endblock %}
 
 {% block content %}
-  <div class="md:flex block items-center justify-between my-6 page-header-breadcrumb">
+  <div class="page-header-breadcrumb">
     <div>
-      <h4 class="mb-0 font-semibold text-lg">Equipment Reservations</h4>
-      <p class="mt-0.5 mb-0 text-textmuted text-xs">Track all submitted, approved, ready, issued, completed, rejected, and cancelled requests.</p>
+      <h4>Equipment Reservations</h4>
+      <p class="text-textmuted">Track all submitted, approved, ready, issued, completed, rejected, and cancelled requests.</p>
     </div>
-    <a href="{% url 'web:approval_queue' %}" class="ti-btn ti-btn-warning-full text-white !py-1.5 !px-3 text-xs">
-      <i class="fe fe-check-square me-1"></i> Open Approval Queue
-    </a>
+    <div>
+      <a href="{% url 'web:approval_queue' %}" class="ti-btn ti-btn-light">
+        <i class="lu-square-check" aria-hidden="true"></i> Open Approval Queue
+      </a>
+    </div>
   </div>
 
-  <div class="box">
+  <div class="box uems-filters">
     <div class="box-body">
-      <form method="get" class="grid grid-cols-12 gap-3 items-end">
-        <div class="xl:col-span-4 md:col-span-6 col-span-12">
-          <label class="form-label text-xs font-medium">Search</label>
-          <input type="text" name="q" value="{{ filters.q }}" class="form-control" placeholder="Reference, borrower, asset code, purpose...">
+      <form method="get" class="uems-filter-form" role="search" aria-label="Filter reservations">
+        <div class="uems-field uems-field--search">
+          <label for="filter-q" class="form-label">Search</label>
+          <div class="uems-input-icon">
+            <i class="lu-search" aria-hidden="true"></i>
+            <input type="search" id="filter-q" name="q" value="{{ filters.q }}" class="form-control" placeholder="Reference, borrower, asset code, purpose…">
+          </div>
         </div>
-        <div class="xl:col-span-2 md:col-span-3 col-span-6">
-          <label class="form-label text-xs font-medium">Status</label>
-          <select name="status" class="form-select">
+        <div class="uems-field">
+          <label for="filter-status" class="form-label">Status</label>
+          <select id="filter-status" name="status" class="form-select">
             <option value="">All Statuses</option>
             {% for val, label in status_choices %}
               <option value="{{ val }}" {% if filters.status == val %}selected{% endif %}>{{ label }}</option>
             {% endfor %}
           </select>
         </div>
-        <div class="xl:col-span-2 md:col-span-3 col-span-6">
-          <label class="form-label text-xs font-medium">Category</label>
-          <select name="category" class="form-select">
+        <div class="uems-field">
+          <label for="filter-category" class="form-label">Category</label>
+          <select id="filter-category" name="category" class="form-select">
             <option value="">All Categories</option>
             {% for cat in categories %}
               <option value="{{ cat.pk }}" {% if filters.category == cat.pk|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
             {% endfor %}
           </select>
         </div>
-        <div class="xl:col-span-2 md:col-span-4 col-span-6">
-          <label class="form-label text-xs font-medium">Location</label>
-          <select name="location" class="form-select">
+        <div class="uems-field">
+          <label for="filter-location" class="form-label">Location</label>
+          <select id="filter-location" name="location" class="form-select">
             <option value="">All Locations</option>
             {% for loc in locations %}
               <option value="{{ loc.pk }}" {% if filters.location == loc.pk|stringformat:"s" %}selected{% endif %}>{{ loc.name }}</option>
             {% endfor %}
           </select>
         </div>
-        <div class="xl:col-span-2 md:col-span-4 col-span-6 flex gap-1">
-          <button type="submit" class="ti-btn ti-btn-primary-full w-full text-xs">Apply</button>
-          <a href="{% url 'web:reservations_list' %}" class="ti-btn ti-btn-light text-xs"><i class="fe fe-x"></i></a>
+        <div class="uems-filter-actions">
+          <button type="submit" class="ti-btn ti-btn-primary-full">Apply</button>
+          <a href="{% url 'web:reservations_list' %}" class="ti-btn ti-btn-light" title="Clear filters" aria-label="Clear filters"><i class="lu-x" aria-hidden="true"></i></a>
         </div>
       </form>
     </div>
   </div>
 
   <div class="box">
+    <div class="box-header">
+      <h4 class="box-title">
+        Reservations
+        <span class="text-textmuted font-normal">· {{ page_obj.paginator.count }} result{{ page_obj.paginator.count|pluralize }}</span>
+      </h4>
+    </div>
     <div class="box-body !p-0">
       <div class="table-responsive">
-        <table class="table whitespace-nowrap min-w-full">
+        <table class="table whitespace-nowrap">
           <thead>
-            <tr class="border-b border-defaultborder">
+            <tr>
               <th class="text-start">Reference</th>
               <th class="text-start">Equipment</th>
               <th class="text-start">Borrower</th>
@@ -72,22 +83,22 @@
           </thead>
           <tbody>
             {% for res in page_obj %}
-              <tr class="border-b border-defaultborder">
+              <tr>
                 <td class="font-semibold">
                   <a href="{% url 'web:reservation_detail' res.pk %}" class="text-primary">{{ res.reference_number }}</a>
-                  <div class="text-[11px] text-textmuted">{{ res.submitted_at|date:"M d, Y" }}</div>
+                  <div class="text-xs font-normal text-textmuted">{{ res.submitted_at|date:"M d, Y" }}</div>
                 </td>
-                <td>
+                <td class="uems-wrap">
                   <div class="font-medium">{{ res.equipment.name }}</div>
-                  <div class="text-[11px] text-textmuted">{{ res.equipment.asset_code }} · {{ res.equipment.location.name }}</div>
+                  <div class="text-xs text-textmuted">{{ res.equipment.asset_code }} · {{ res.equipment.location.name }}</div>
                 </td>
                 <td>
                   <div>{{ res.borrower.display_name }}</div>
-                  <div class="text-[11px] text-textmuted">{{ res.borrower.university_id|default:res.borrower.username }}</div>
+                  <div class="text-xs text-textmuted">{{ res.borrower.university_id|default:res.borrower.username }}</div>
                 </td>
-                <td class="text-xs">
+                <td>
                   <div>{{ res.requested_start|date:"M d, Y H:i" }}</div>
-                  <div class="text-textmuted">to {{ res.requested_end|date:"M d, Y H:i" }}</div>
+                  <div class="text-xs text-textmuted">to {{ res.requested_end|date:"M d, Y H:i" }}</div>
                 </td>
                 <td>{{ res.quantity }}</td>
                 <td>{% include "partials/status_badge.html" with kind="reservation_status" value=res.status label=res.get_status_display %}</td>
@@ -96,7 +107,7 @@
                 </td>
               </tr>
             {% empty %}
-              <tr><td colspan="7" class="text-center py-8 text-xs text-textmuted">No reservations found.</td></tr>
+              <tr><td colspan="7" class="text-center">No reservations found.</td></tr>
             {% endfor %}
           </tbody>
         </table>

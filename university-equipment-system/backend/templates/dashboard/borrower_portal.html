@@ -3,24 +3,64 @@
 {% block title %}Borrower Portal{% endblock %}
 
 {% block content %}
-  <div class="md:flex block items-center justify-between my-6 page-header-breadcrumb">
+  <div class="page-header-breadcrumb">
     <div>
-      <h4 class="mb-0 text-defaulttextcolor font-semibold text-lg">Borrower Portal — {{ user.display_name }}</h4>
-      <p class="mt-0.5 mb-0 text-textmuted text-xs">
-        Track your equipment reservations, active borrowings, return due dates, and notifications. Use the Flutter mobile app to browse, scan QR codes, and submit new reservations.
+      <h4>Hello, {{ user.display_name }}</h4>
+      <p class="text-textmuted">
+        Track your reservations, borrowed items, and return due dates. To browse equipment, scan QR codes, and submit new reservations, use the UniEquip mobile app.
       </p>
+    </div>
+  </div>
+
+  {% if overdue_count %}
+    <div class="uems-alert uems-alert--danger" role="status">
+      <i class="uems-alert__icon lu-triangle-alert" aria-hidden="true"></i>
+      <span><strong>You have {{ overdue_count }} overdue item{{ overdue_count|pluralize }}.</strong> Please return {{ overdue_count|pluralize:"it,them" }} to the equipment office as soon as possible.</span>
+    </div>
+  {% endif %}
+
+  <div class="grid grid-cols-12 gap-x-6">
+    <div class="md:col-span-4 col-span-12">
+      <div class="uems-kpi uems-kpi--primary">
+        <div class="min-w-0 flex-1">
+          <p class="uems-kpi__label">Currently Borrowed</p>
+          <p class="uems-kpi__value">{{ active_count }}</p>
+          <p class="uems-kpi__meta">Items in your possession</p>
+        </div>
+        <span class="uems-kpi__icon" aria-hidden="true"><i class="lu-repeat"></i></span>
+      </div>
+    </div>
+    <div class="md:col-span-4 col-span-12">
+      <div class="uems-kpi uems-kpi--danger">
+        <div class="min-w-0 flex-1">
+          <p class="uems-kpi__label">Overdue</p>
+          <p class="uems-kpi__value">{{ overdue_count }}</p>
+          <p class="uems-kpi__meta">{% if overdue_count %}Return as soon as possible{% else %}You're all caught up{% endif %}</p>
+        </div>
+        <span class="uems-kpi__icon" aria-hidden="true"><i class="lu-triangle-alert"></i></span>
+      </div>
+    </div>
+    <div class="md:col-span-4 col-span-12">
+      <div class="uems-kpi uems-kpi--warning">
+        <div class="min-w-0 flex-1">
+          <p class="uems-kpi__label">Pending Requests</p>
+          <p class="uems-kpi__value">{{ pending_count }}</p>
+          <p class="uems-kpi__meta">Awaiting custodian review</p>
+        </div>
+        <span class="uems-kpi__icon" aria-hidden="true"><i class="lu-clock"></i></span>
+      </div>
     </div>
   </div>
 
   <div class="grid grid-cols-12 gap-x-6">
     <div class="xl:col-span-6 col-span-12">
       <div class="box">
-        <div class="box-header"><h4 class="box-title mb-0">My Active &amp; Past Borrowings</h4></div>
+        <div class="box-header"><h4 class="box-title">My Active &amp; Past Borrowings</h4></div>
         <div class="box-body !p-0">
           <div class="table-responsive">
-            <table class="table whitespace-nowrap min-w-full">
+            <table class="table whitespace-nowrap">
               <thead>
-                <tr class="border-b border-defaultborder">
+                <tr>
                   <th class="text-start">Ref</th>
                   <th class="text-start">Equipment</th>
                   <th class="text-start">Due Date</th>
@@ -29,14 +69,14 @@
               </thead>
               <tbody>
                 {% for b in my_borrowings %}
-                  <tr class="border-b border-defaultborder">
+                  <tr>
                     <td class="font-medium">{{ b.transaction_reference }}</td>
-                    <td>{{ b.equipment.name }}</td>
-                    <td class="text-xs">{{ b.expected_return_at|date:"M d, Y H:i" }}</td>
+                    <td class="uems-wrap">{{ b.equipment.name }}</td>
+                    <td>{{ b.expected_return_at|date:"M d, Y H:i" }}</td>
                     <td>{% include "partials/status_badge.html" with kind="borrowing_status" value=b.status label=b.get_status_display %}</td>
                   </tr>
                 {% empty %}
-                  <tr><td colspan="4" class="text-center py-6 text-xs text-textmuted">No borrowing transactions found.</td></tr>
+                  <tr><td colspan="4" class="text-center">No borrowing transactions found.</td></tr>
                 {% endfor %}
               </tbody>
             </table>
@@ -47,12 +87,12 @@
 
     <div class="xl:col-span-6 col-span-12">
       <div class="box">
-        <div class="box-header"><h4 class="box-title mb-0">My Reservations</h4></div>
+        <div class="box-header"><h4 class="box-title">My Reservations</h4></div>
         <div class="box-body !p-0">
           <div class="table-responsive">
-            <table class="table whitespace-nowrap min-w-full">
+            <table class="table whitespace-nowrap">
               <thead>
-                <tr class="border-b border-defaultborder">
+                <tr>
                   <th class="text-start">Reference</th>
                   <th class="text-start">Equipment</th>
                   <th class="text-start">Dates</th>
@@ -61,14 +101,14 @@
               </thead>
               <tbody>
                 {% for r in my_reservations %}
-                  <tr class="border-b border-defaultborder">
+                  <tr>
                     <td class="font-medium">{{ r.reference_number }}</td>
-                    <td>{{ r.equipment.name }}</td>
-                    <td class="text-xs">{{ r.requested_start|date:"M d H:i" }} – {{ r.requested_end|date:"M d H:i" }}</td>
+                    <td class="uems-wrap">{{ r.equipment.name }}</td>
+                    <td>{{ r.requested_start|date:"M d H:i" }} – {{ r.requested_end|date:"M d H:i" }}</td>
                     <td>{% include "partials/status_badge.html" with kind="reservation_status" value=r.status label=r.get_status_display %}</td>
                   </tr>
                 {% empty %}
-                  <tr><td colspan="4" class="text-center py-6 text-xs text-textmuted">No reservation requests yet.</td></tr>
+                  <tr><td colspan="4" class="text-center">No reservation requests yet.</td></tr>
                 {% endfor %}
               </tbody>
             </table>
@@ -79,12 +119,12 @@
   </div>
 
   <div class="box">
-    <div class="box-header"><h4 class="box-title mb-0">Available University Equipment</h4></div>
+    <div class="box-header"><h4 class="box-title">Available University Equipment</h4></div>
     <div class="box-body !p-0">
       <div class="table-responsive">
-        <table class="table whitespace-nowrap min-w-full">
+        <table class="table whitespace-nowrap">
           <thead>
-            <tr class="border-b border-defaultborder">
+            <tr>
               <th class="text-start">Asset Code</th>
               <th class="text-start">Equipment</th>
               <th class="text-start">Category</th>
@@ -95,16 +135,16 @@
           </thead>
           <tbody>
             {% for eq in available_equipment %}
-              <tr class="border-b border-defaultborder">
+              <tr>
                 <td class="font-semibold">{{ eq.asset_code }}</td>
-                <td>{{ eq.name }}</td>
-                <td class="text-xs">{{ eq.category.name }}</td>
-                <td class="text-xs">{{ eq.location.name }}</td>
+                <td class="uems-wrap">{{ eq.name }}</td>
+                <td>{{ eq.category.name }}</td>
+                <td>{{ eq.location.name }}</td>
                 <td>{% include "partials/status_badge.html" with kind="condition" value=eq.condition label=eq.get_condition_display %}</td>
-                <td class="text-xs">{{ eq.available_quantity }}/{{ eq.total_quantity }}</td>
+                <td>{{ eq.available_quantity }}/{{ eq.total_quantity }}</td>
               </tr>
             {% empty %}
-              <tr><td colspan="6" class="text-center py-6 text-xs text-textmuted">No available equipment found.</td></tr>
+              <tr><td colspan="6" class="text-center">No available equipment found.</td></tr>
             {% endfor %}
           </tbody>
         </table>

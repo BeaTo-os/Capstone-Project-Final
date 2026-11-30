@@ -7,10 +7,13 @@ import "screens/home_shell.dart";
 import "screens/login_screen.dart";
 import "services/api_client.dart";
 import "services/auth_controller.dart";
+import "widgets/app_frame.dart";
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SemanticsBinding.instance.ensureSemantics();
+  // Force-hide the DEBUG ribbon (some material_ui / web debug builds ignore the MaterialApp flag alone).
+  WidgetsApp.debugAllowBannerOverride = false;
   runApp(StudentDocumentsApp(api: ApiClient()));
 }
 
@@ -38,7 +41,9 @@ class _StudentDocumentsAppState extends State<StudentDocumentsApp> {
       value: _auth,
       child: MaterialApp(
         title: "Student Documents",
+        debugShowCheckedModeBanner: false,
         theme: AppTheme.light(),
+        builder: (context, child) => AppFrame(child: child ?? const SizedBox.shrink()),
         home: Consumer<AuthController>(
           builder: (context, auth, _) {
             if (!auth.ready) {

@@ -4,6 +4,8 @@ import "package:provider/provider.dart";
 import "../models/models.dart";
 import "../services/auth_controller.dart";
 import "../widgets/empty_state.dart";
+import "../widgets/logout_button.dart";
+import "../widgets/notifications_button.dart";
 import "document_detail_screen.dart";
 
 class CatalogScreen extends StatefulWidget {
@@ -32,7 +34,13 @@ class _CatalogScreenState extends State<CatalogScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Document catalog")),
+      appBar: AppBar(
+        title: const Text("Document catalog"),
+        actions: const [
+          NotificationsButton(),
+          LogoutButton(iconOnly: true),
+        ],
+      ),
       body: FutureBuilder<List<DocumentType>>(
         future: _future,
         builder: (context, snapshot) {

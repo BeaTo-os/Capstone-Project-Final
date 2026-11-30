@@ -4,72 +4,139 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#E88EAD">
   <title>Sign In | University Equipment Management System</title>
   <link rel="icon" href="{% static 'valex/images/brand-logos/favicon.ico' %}" type="image/x-icon">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="{% static 'vendor/lucide/lucide.css' %}">
   <script src="{% static 'valex/js/authentication-main.js' %}"></script>
   <link rel="stylesheet" href="{% static 'valex/css/style.css' %}">
-  <link rel="stylesheet" href="{% static 'valex/libs/simplebar/simplebar.min.css' %}">
   <link rel="stylesheet" href="{% static 'custom/app.css' %}">
 </head>
-<body class="bg-light dark:!bg-bodybg min-h-screen flex items-center justify-center">
-  <div class="container mx-auto px-4">
-    <div class="max-w-md mx-auto">
-      <div class="my-6 text-center">
-        <div class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-primary/10 text-primary font-bold text-lg">
-          <i class="fe fe-cpu text-xl"></i>
-          <span>UniEquip Manager</span>
-        </div>
-        <p class="text-textmuted text-xs mt-2">University Equipment Inventory, Reservation &amp; Borrowing System</p>
+<body>
+  <a href="#signin-form" class="uems-skip-link">Skip to sign-in form</a>
+  <div class="uems-auth">
+    <aside class="uems-auth__panel" aria-label="About UniEquip">
+      <div class="uems-brand-badge text-lg">
+        <span class="uems-brand-mark" aria-hidden="true"><i class="lu-cpu"></i></span>
+        <span class="uems-brand-text uems-brand-text--inverse">UniEquip<small>Equipment Office</small></span>
       </div>
 
-      <div class="box">
-        <div class="box-body !p-8">
-          <h4 class="font-semibold mb-1 text-center text-defaulttextcolor">Sign In</h4>
-          <p class="mb-6 text-[#8c9097] text-xs text-center">Access the laboratory &amp; equipment administration portal</p>
+      <div class="max-w-md">
+        <h1>Every lab instrument, tracked from request to return.</h1>
+        <p class="uems-auth__lead mb-8">
+          Manage the university's equipment inventory, approve reservations, issue items, and follow up on returns in one place.
+        </p>
+        <div class="uems-auth__feature">
+          <i class="lu-qr-code" aria-hidden="true"></i>
+          <div><strong>QR asset tracking</strong><span>Print labels and look up any item in seconds.</span></div>
+        </div>
+        <div class="uems-auth__feature">
+          <i class="lu-calendar-check" aria-hidden="true"></i>
+          <div><strong>Conflict-free reservations</strong><span>Double-booking is blocked automatically.</span></div>
+        </div>
+        <div class="uems-auth__feature">
+          <i class="lu-triangle-alert" aria-hidden="true"></i>
+          <div><strong>Overdue monitoring</strong><span>Reminders and alerts keep returns on schedule.</span></div>
+        </div>
+      </div>
 
-          {% include "partials/alerts.html" %}
+      <p class="uems-auth__foot mb-0">University Equipment Inventory, Reservation &amp; Borrowing Management System</p>
+    </aside>
 
-          <form method="post" novalidate>
-            {% csrf_token %}
-            {% if request.GET.next %}
-              <input type="hidden" name="next" value="{{ request.GET.next }}">
-            {% endif %}
-            <div class="space-y-4">
-              <div>
-                <label for="{{ form.username.id_for_label }}" class="form-label text-default font-medium">Username</label>
-                {{ form.username }}
-                {% if form.username.errors %}
-                  <p class="text-danger text-xs mt-1">{{ form.username.errors|join:", " }}</p>
-                {% endif %}
-              </div>
-              <div>
-                <label for="{{ form.password.id_for_label }}" class="form-label text-default font-medium">Password</label>
-                <div class="input-group flex">
-                  {{ form.password }}
-                  <button class="ti-btn ti-btn-light !rounded-s-none !mb-0" type="button" onclick="createpassword('signin-password',this)" aria-label="Show password">
-                    <i class="ri-eye-off-line align-middle"></i>
-                  </button>
-                </div>
-                {% if form.password.errors %}
-                  <p class="text-danger text-xs mt-1">{{ form.password.errors|join:", " }}</p>
-                {% endif %}
-              </div>
-              <div class="pt-2">
-                <button type="submit" class="ti-btn ti-btn-lg bg-primary !border-0 text-white !font-medium w-full">
-                  <i class="fe fe-log-in me-1"></i> Sign In
-                </button>
-              </div>
-            </div>
-          </form>
-
-          <div class="mt-6 pt-4 border-t border-defaultborder text-center text-xs text-textmuted">
-            <p class="mb-1">Borrowers &amp; Custodians may also sign in via the Flutter Android mobile app.</p>
-            <a href="/api/docs/" class="text-primary hover:underline">API Reference (Swagger)</a>
+    <main class="uems-auth__form-wrap">
+      <div class="uems-auth__card">
+        <div class="lg:hidden mb-8 text-center">
+          <div class="uems-brand-badge text-lg justify-center">
+            <span class="uems-brand-mark" aria-hidden="true"><i class="lu-cpu"></i></span>
+            <span class="uems-brand-text text-start">UniEquip<small>Equipment Office</small></span>
           </div>
         </div>
+
+        <div class="box !mb-0">
+          <div class="box-body uems-auth__body">
+            <h2 class="text-xl font-semibold mb-1 text-defaulttextcolor">Sign in</h2>
+            <p class="mb-6 text-textmuted">Use your university account to access the portal.</p>
+
+            {% include "partials/alerts.html" %}
+
+            <form method="post" id="signin-form" class="mt-4" novalidate>
+              {% csrf_token %}
+              {% if request.GET.next %}
+                <input type="hidden" name="next" value="{{ request.GET.next }}">
+              {% endif %}
+              <div class="space-y-5">
+                <div>
+                  <label for="{{ form.username.id_for_label }}" class="form-label">Username</label>
+                  {{ form.username }}
+                  {% if form.username.errors %}
+                    <p class="uems-field-error" id="username-error"><i class="lu-circle-alert" aria-hidden="true"></i>{{ form.username.errors|join:", " }}</p>
+                  {% endif %}
+                </div>
+                <div>
+                  <label for="{{ form.password.id_for_label }}" class="form-label">Password</label>
+                  <div class="uems-input-group">
+                    {{ form.password }}
+                    <button class="uems-input-group__btn" type="button" id="toggle-password"
+                            aria-label="Show password" aria-pressed="false" aria-controls="signin-password">
+                      <i class="lu-eye text-lg" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                  {% if form.password.errors %}
+                    <p class="uems-field-error" id="password-error"><i class="lu-circle-alert" aria-hidden="true"></i>{{ form.password.errors|join:", " }}</p>
+                  {% endif %}
+                </div>
+                <button type="submit" id="signin-submit" class="ti-btn ti-btn-lg ti-btn-primary-full w-full uems-btn-tall">
+                  <i class="lu-log-in" aria-hidden="true"></i> <span>Sign in</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="mt-6 text-center text-sm text-textmuted space-y-1">
+          <p class="mb-0">Borrowers &amp; custodians can also sign in through the UniEquip Android app.</p>
+          <a href="/api/docs/" class="text-primary font-semibold hover:underline">API reference (Swagger)</a>
+        </div>
       </div>
-    </div>
+    </main>
   </div>
-  <script src="{% static 'valex/js/show-password.js' %}"></script>
+
+  <script>
+    (function () {
+      var form = document.getElementById("signin-form");
+      var input = document.getElementById("signin-password");
+      var toggle = document.getElementById("toggle-password");
+      var submit = document.getElementById("signin-submit");
+
+      [["{{ form.username.id_for_label }}", "username-error"], ["signin-password", "password-error"]].forEach(function (pair) {
+        var field = document.getElementById(pair[0]);
+        if (field && document.getElementById(pair[1])) {
+          field.setAttribute("aria-invalid", "true");
+          field.setAttribute("aria-describedby", pair[1]);
+        }
+      });
+
+      if (toggle && input) {
+        toggle.addEventListener("click", function () {
+          var show = input.type === "password";
+          input.type = show ? "text" : "password";
+          toggle.setAttribute("aria-pressed", show ? "true" : "false");
+          toggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
+          toggle.firstElementChild.className = (show ? "lu-eye-off" : "lu-eye") + " text-lg";
+        });
+      }
+
+      if (form && submit) {
+        form.addEventListener("submit", function () {
+          submit.setAttribute("aria-disabled", "true");
+          submit.style.pointerEvents = "none";
+          submit.querySelector("span").textContent = "Signing in…";
+        });
+      }
+    })();
+  </script>
 </body>
 </html>

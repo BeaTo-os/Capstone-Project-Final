@@ -5,7 +5,7 @@
         <div class="header-element">
           <div class="horizontal-logo">
             <a href="{% if user.is_staff_operator %}{% url 'web:dashboard' %}{% else %}{% url 'web:borrower_portal' %}{% endif %}" class="header-logo">
-              <span class="desktop-logo uems-brand-badge text-primary text-sm"><i class="fe fe-cpu"></i> UniEquip</span>
+              <span class="desktop-logo uems-brand-badge text-sm"><span class="uems-brand-mark" aria-hidden="true"><i class="lu-cpu"></i></span><span class="uems-brand-text">UniEquip</span></span>
             </a>
           </div>
         </div>
@@ -13,14 +13,15 @@
           <a aria-label="Hide Sidebar"
              class="sidemenu-toggle animated-arrow header-link hor-toggle horizontal-navtoggle inline-flex items-center"
              href="javascript:void(0);">
-            <i class="header-icon fe fe-align-left"></i>
+            <i class="header-icon lu-panel-left" aria-hidden="true"></i>
           </a>
           {% if user.is_staff_operator %}
-            <form action="{% url 'web:equipment_list' %}" method="get" class="main-header-center hidden lg:block">
-              <input name="q" value="{{ request.GET.q|default:'' }}"
-                     class="form-control placeholder:!text-headerprimecolor placeholder:opacity-70 placeholder:font-thin placeholder:text-sm"
-                     placeholder="Search asset code, equipment, serial..." type="search">
-              <button class="btn" type="submit" aria-label="Search"><i class="fa fa-search hidden md:block opacity-[0.5]"></i></button>
+            <form action="{% url 'web:equipment_list' %}" method="get" class="main-header-center hidden lg:block" role="search">
+              <label for="global-equipment-search" class="sr-only">Search equipment</label>
+              <input id="global-equipment-search" name="q" value="{{ request.GET.q|default:'' }}"
+                     class="form-control placeholder:text-sm"
+                     placeholder="Search asset code, equipment, serial…" type="search" autocomplete="off">
+              <button class="btn" type="submit" aria-label="Search equipment"><i class="lu-search hidden md:block opacity-60" aria-hidden="true"></i></button>
             </form>
           {% endif %}
         </div>
@@ -35,12 +36,12 @@
           <a aria-label="Switch to dark mode"
              class="hs-dark-mode-active:hidden flex hs-dark-mode group flex-shrink-0 justify-center items-center gap-2 rounded-full font-medium transition-all text-xs"
              href="javascript:;" data-hs-theme-click-value="dark">
-            <i class="fe fe-moon header-link-icon text-lg"></i>
+            <i class="lu-moon header-link-icon text-lg" aria-hidden="true"></i>
           </a>
           <a aria-label="Switch to light mode"
              class="hs-dark-mode-active:flex hidden hs-dark-mode group flex-shrink-0 justify-center items-center gap-2 rounded-full font-medium text-defaulttextcolor transition-all text-xs"
              href="javascript:;" data-hs-theme-click-value="light">
-            <i class="fe fe-sun header-link-icon text-lg"></i>
+            <i class="lu-sun header-link-icon text-lg" aria-hidden="true"></i>
           </a>
         </div>
 
@@ -48,19 +49,20 @@
         <div class="header-element py-[1rem] px-[0.65rem] notifications-dropdown header-notification hs-dropdown ti-dropdown flex"
              data-hs-dropdown-placement="bottom-right">
           <button id="dropdown-notification" type="button"
+                  aria-label="Notifications{% if unread_notifications_count %}, {{ unread_notifications_count }} unread{% endif %}"
                   class="hs-dropdown-toggle relative ti-dropdown-toggle !p-0 !border-0 flex-shrink-0 !rounded-full !shadow-none align-middle text-xs">
-            <i class="fe fe-bell header-link-icon text-lg"></i>
+            <i class="lu-bell header-link-icon text-lg" aria-hidden="true"></i>
             {% if unread_notifications_count %}
-              <span class="badge bg-secondary rounded-pill header-icon-badge pulse-secondary" id="notification-icon-badge">{{ unread_notifications_count }}</span>
+              <span class="badge bg-danger !text-white rounded-pill header-icon-badge" id="notification-icon-badge" aria-hidden="true">{{ unread_notifications_count }}</span>
             {% endif %}
           </button>
 
           <div class="main-header-dropdown !-mt-2 !p-0 hs-dropdown-menu ti-dropdown-menu bg-white !w-[20rem] !border-0 border-defaultborder hidden !m-0"
                aria-labelledby="dropdown-notification">
-            <div class="menu-header-content bg-primary text-white p-3">
+            <div class="menu-header-content p-3 border-b border-defaultborder">
               <div class="flex items-center justify-between">
-                <h6 class="mb-0 text-[.9375rem] font-semibold text-white">Notifications</h6>
-                <span class="badge !rounded-full bg-warning !text-[0.7rem] !font-medium text-black">{{ unread_notifications_count }} Unread</span>
+                <h6 class="mb-0 text-[.9375rem] font-semibold text-defaulttextcolor">Notifications</h6>
+                <span class="uems-status uems-status--primary">{{ unread_notifications_count }} unread</span>
               </div>
             </div>
             <div class="dropdown-divider dark:border-white/10"></div>
@@ -69,12 +71,13 @@
                 <li class="dropdown-item p-3 border-b border-defaultborder {% if not notif.is_read %}bg-primary/5{% endif %}">
                   <div class="flex items-start justify-between gap-2">
                     <div>
-                      <p class="mb-1 text-xs font-semibold text-defaulttextcolor">{{ notif.title }}</p>
-                      <p class="mb-1 text-[11px] text-textmuted line-clamp-2">{{ notif.message }}</p>
-                      <span class="text-[10px] text-textmuted">{{ notif.created_at|timesince }} ago</span>
+                      <p class="mb-1 text-sm font-semibold text-defaulttextcolor">{{ notif.title }}</p>
+                      <p class="mb-1 text-xs text-textmuted line-clamp-2">{{ notif.message }}</p>
+                      <span class="text-xs text-textmuted">{{ notif.created_at|timesince }} ago</span>
                     </div>
                     {% if not notif.is_read %}
-                      <span class="w-2 h-2 rounded-full bg-primary mt-1 flex-shrink-0"></span>
+                      <span class="w-2 h-2 rounded-full bg-primary mt-1.5 flex-shrink-0" aria-hidden="true"></span>
+                      <span class="sr-only">Unread</span>
                     {% endif %}
                   </div>
                 </li>
@@ -83,39 +86,39 @@
               {% endfor %}
             </ul>
             <div class="text-center dropdown-footer p-2 border-t border-defaultborder">
-              <a href="{% url 'web:notifications_list' %}" class="text-primary text-xs font-medium">VIEW ALL NOTIFICATIONS</a>
+              <a href="{% url 'web:notifications_list' %}" class="text-primary text-sm font-semibold">View all notifications</a>
             </div>
           </div>
         </div>
 
         <!-- User Profile Dropdown -->
         <div class="header-element md:!px-[0.65rem] px-2 hs-dropdown !items-center ti-dropdown [--placement:bottom-right]">
-          <button id="dropdown-profile" type="button"
+          <button id="dropdown-profile" type="button" aria-label="Account menu for {{ user.display_name }}"
                   class="hs-dropdown-toggle ti-dropdown-toggle !gap-2 !p-0 flex-shrink-0 sm:me-2 me-0 !rounded-full !shadow-none text-xs align-middle !border-0 flex items-center">
-            <span class="avatar avatar-sm avatar-rounded bg-primary text-white font-semibold flex items-center justify-center">
+            <span class="avatar avatar-sm avatar-rounded bg-primary font-semibold flex items-center justify-center">
               {{ user.initials }}
             </span>
             <span class="hidden md:block text-start">
-              <span class="block font-semibold text-xs text-defaulttextcolor leading-none">{{ user.display_name }}</span>
+              <span class="block font-semibold text-sm text-defaulttextcolor leading-none">{{ user.display_name }}</span>
               <span class="block text-[11px] text-textmuted mt-0.5">{{ user.get_role_display }}</span>
             </span>
           </button>
           <div class="hs-dropdown-menu ti-dropdown-menu !-mt-2 border-0 w-[13rem] hidden main-header-dropdown !p-0"
                aria-labelledby="dropdown-profile">
             <div class="p-3 border-b border-defaultborder">
-              <p class="font-semibold text-xs text-defaulttextcolor mb-0">{{ user.display_name }}</p>
+              <p class="font-semibold text-sm text-defaulttextcolor mb-0">{{ user.display_name }}</p>
               <p class="text-[11px] text-textmuted mb-0">{{ user.get_role_display }}{% if user.department %} · {{ user.department }}{% endif %}</p>
             </div>
             <ul class="list-none py-1">
               <li>
-                <a class="ti-dropdown-item flex items-center gap-2 !py-2 !px-3 text-xs" href="{% url 'web:profile' %}">
-                  <i class="fe fe-user text-sm"></i> Profile &amp; Security
+                <a class="ti-dropdown-item flex items-center gap-2 !py-2 !px-3 text-sm" href="{% url 'web:profile' %}">
+                  <i class="lu-user" aria-hidden="true"></i> Profile &amp; Security
                 </a>
               </li>
               {% if user.is_admin_role %}
                 <li>
-                  <a class="ti-dropdown-item flex items-center gap-2 !py-2 !px-3 text-xs" href="{% url 'web:settings' %}">
-                    <i class="fe fe-settings text-sm"></i> System Settings
+                  <a class="ti-dropdown-item flex items-center gap-2 !py-2 !px-3 text-sm" href="{% url 'web:settings' %}">
+                    <i class="lu-settings" aria-hidden="true"></i> System Settings
                   </a>
                 </li>
               {% endif %}
@@ -125,8 +128,8 @@
                       data-confirm-title="Sign Out?"
                       data-confirm-button="Yes, Sign Out">
                   {% csrf_token %}
-                  <button type="submit" class="ti-dropdown-item w-full text-start flex items-center gap-2 !py-2 !px-3 text-xs text-danger">
-                    <i class="fe fe-log-out text-sm"></i> Sign Out
+                  <button type="submit" class="ti-dropdown-item w-full text-start flex items-center gap-2 !py-2 !px-3 text-sm text-danger">
+                    <i class="lu-log-out" aria-hidden="true"></i> Sign Out
                   </button>
                 </form>
               </li>

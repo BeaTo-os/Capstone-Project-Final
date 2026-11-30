@@ -1,0 +1,52 @@
+<div id="record-view-modal" class="office-modal hidden" aria-hidden="true">
+  <div class="office-modal__backdrop" data-view-close></div>
+  <div class="office-modal__dialog office-modal__dialog--wide" role="dialog" aria-modal="true" aria-labelledby="record-view-title">
+    <div class="office-modal__header">
+      <h5 id="record-view-title" class="mb-0 font-medium">Details</h5>
+      <button type="button" class="office-modal__close" data-view-close aria-label="Close">&times;</button>
+    </div>
+    <div class="office-modal__body" id="record-view-body"></div>
+    <div class="office-modal__footer">
+      <button type="button" class="ti-btn ti-btn-light !mb-0" data-view-close>Close</button>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  const modal = document.getElementById("record-view-modal");
+  const title = document.getElementById("record-view-title");
+  const body = document.getElementById("record-view-body");
+  if (!modal || !title || !body) return;
+
+  function openModal() {
+    modal.classList.remove("hidden");
+    modal.setAttribute("aria-hidden", "false");
+    document.body.classList.add("overflow-hidden");
+  }
+  function closeModal() {
+    modal.classList.add("hidden");
+    modal.setAttribute("aria-hidden", "true");
+    body.replaceChildren();
+    if (!document.querySelector(".office-modal:not(.hidden)")) {
+      document.body.classList.remove("overflow-hidden");
+    }
+  }
+
+  document.querySelectorAll("[data-view-open]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const source = document.getElementById(button.getAttribute("data-view-open"));
+      title.textContent = button.getAttribute("data-view-title") || "Details";
+      body.replaceChildren();
+      if (source && source.content) body.append(source.content.cloneNode(true));
+      openModal();
+    });
+  });
+
+  modal.querySelectorAll("[data-view-close]").forEach((el) => {
+    el.addEventListener("click", closeModal);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !modal.classList.contains("hidden")) closeModal();
+  });
+})();
+</script>

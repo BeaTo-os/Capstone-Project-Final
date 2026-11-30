@@ -1,49 +1,31 @@
-# Capstone manuscript draft — Project 5
+# Capstone Documentation Summary — Project 5
 
-Use this as the body for the printed manuscript. Replace the student group name and add screenshots from your live demo.
+**Project Title:** Student Document Request, Processing, and Release Management System  
+**Consolidated Deliverable:** Also compiled in [`../../docs/Project5.docx`](../../docs/Project5.docx) following the capstone reference template structure (`Scope`, `Problem Statement`, `Objectives & Measures`, `Use Case Diagram`, `Essential Use-Case Tables`, `API Documentation`, `System Architecture`, `ERD`, `Data Dictionary`, and `Verification & Implementation Notes`).
+
+---
 
 ## 1. Introduction
 
-Universities issue enrollment certificates, grade certificates, and transcripts through a records office. Paper queues hide incomplete requirements and make it hard for a student to know whether a request is being verified, printed, or ready for pickup. This project implements an electronic request, processing, and release system. The official document itself is still produced outside the system; the software tracks the request.
+Project 5 is a system for the electronic submission, processing, and release tracking of requests for academic documents, such as certificates of enrollment, certificates of grades, and transcripts of records. Students use Flutter to submit and monitor requests. Records office personnel use the Django web interface to verify submitted requirements, process requests, and record release transactions. The scope is request management, not the generation or modification of official academic records.
 
-## 2. Objectives
+## 2. Scope, Problem Statement, and Objectives
 
-1. Digitize requests and track processing.
-2. Expose submission, validation, and status updates through DRF.
-3. Provide a Flutter student interface for catalog, attachments, and tracking.
-4. Enforce verification, assignment, processing, and release.
-5. Report queues, volume, and turnaround.
+See [Scope, Problem Statement, and Objectives of the Project](problem-scope-objectives.md) for the scope, problem statement, general objective, specific objectives (`1–5`), and measures in Table 1. These sections follow the Project 5 section of the capstone brief.
 
-## 3. Scope and limitations
+## 3. Use Cases and Interface Wireframes
 
-In scope: three roles, catalog, requests, uploads, workflow, assignment, notifications, Valex office, reports, Flutter student/staff apps, Swagger, PostgreSQL.  
-Out of scope: official TOR generation, payments, SMS, and the other four capstone briefs.
+- **Use-Case Model (`UC-01`–`UC-16`):** Documented with rendered diagram (`diagrams/use_case_diagram.png`) and 2-column Essential Use-Case Description Tables in [Use-Case Model](use-cases.md).
+- **UI & Client Flow:** Documented for both Flutter mobile screens (`13` active screens + `3` noted unused legacy screens) and Valex web templates in [Interface Wireframes](wireframes.md).
 
-## 4. Design
+## 4. System Architecture and Database Design
 
-Clients are Flutter and the Valex office. Both talk to one Django project. Flutter uses Token Auth; the office uses sessions. PostgreSQL stores users, catalog, requests, history, assignments, releases, and notifications. Workflow transitions are validated in `records/workflow.py` so the API and the website cannot skip steps.
+- **Architecture & Workflow:** Layered architecture diagram (`diagrams/system_architecture_diagram.png`), communication protocols, module table, and state machine (`diagrams/workflow_state_diagram.png`) are documented in [System Architecture Diagram](architecture.md).
+- **Database Schema (`12` Tables):** Crow's-foot ERD (`diagrams/erd_diagram.png`) and PostgreSQL-verified Data Dictionary tables (`Field | Data Type | Length | Constraints | Description`) are documented in [ERD and Data Dictionary](erd-and-data-dictionary.md).
+- **API & Web Routes:** Summary endpoint tables, payload specifications, error handling, Valex web routes, and verified API-vs-Valex differences are documented in [API Endpoint Documentation](api.md).
 
-See `architecture.md` and `erd-and-data-dictionary.md`.
+## 5. Software Requirements, Verification, and Demonstration
 
-## 5. Implementation
-
-- `accounts` — custom User.role, Profile, register/login
-- `catalog` — document types and requirements
-- `records` — request number generator, attachments, history, release
-- `notifications` — in-app messages on each important event
-- `office` — Valex templates for dashboard, queues, reports, admin catalog
-- `mobile` — Provider + http client, student catalog/request/track screens, staff queue actions
-
-Seeded types: Certificate of Enrollment (`coe`), Certificate of Grades (`cog`), Transcript of Records (`tor`).
-
-## 6. Testing
-
-Thirty-three Django tests cover permissions, workflow, uploads, office actions, and a token-based student/staff cycle. Flutter analyzer is clean. Chrome was used to exercise the UI against the live API. The mandatory Android APK demonstration remains pending Android Studio.
-
-## 7. Conclusions
-
-The functional core of Project 5 runs locally: a student request persists in PostgreSQL, staff process it in Valex, and Flutter reads the same record. Completing Git history (this repository), the Android APK, and a hosted demo will close the remaining submission items.
-
-## 8. References
-
-Capstone Projects Finals brief, *Five Software Development Capstone Project Briefs*, Project 5. Django, DRF, Flutter, PostgreSQL, and Valex documentation.
+- **SRS & Known Implementation Nuances:** Documented in [Software Requirements Specification](srs.md) (explicitly recording minor schema/UI differences such as unused `fee` and `photo` columns, `middle_name` UI omissions, `RequestRequirementCheck` Valex-only enforcement, `courier` UI omission, and non-web `open_link_stub.dart` behavior).
+- **Automated Verification:** `manage.py check` (`0` issues), `manage.py test` (`57/57` passing), `flutter analyze` (`0` issues), and `flutter test` (`5/5` passing) are recorded in [End-to-End Testing Results](test-results.md).
+- **Setup & Demo Walkthrough:** Documented in [Installation, APK, and Local Setup Guide](installation-and-apk.md) and [Representative Sample Records and End-to-End Demonstration Guide](sample-records-and-demo-guide.md).

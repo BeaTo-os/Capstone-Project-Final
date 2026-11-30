@@ -29,6 +29,8 @@ class UniEquipApp extends StatelessWidget {
         title: 'UniEquip',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        themeMode: ThemeMode.system,
         home: const _AuthGate(),
       ),
     );
@@ -42,7 +44,7 @@ class _AuthGate extends StatelessWidget {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     if (auth.initializing) {
-      return const Scaffold(body: LoadingView(message: 'Starting UniEquip…'));
+      return const Scaffold(body: SplashView());
     }
     if (!auth.isLoggedIn) return const LoginScreen();
     return const HomeShell();

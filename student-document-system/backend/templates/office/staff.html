@@ -1,26 +1,271 @@
 {% extends "office/base.html" %}
+{% load office_extras %}
 {% block title %}Staff{% endblock %}
 {% block content %}
-<div class="my-6 flex justify-between">
+<div class="my-6 flex justify-between items-center">
   <h4 class="mb-0 font-medium">Records personnel</h4>
-  <a class="ti-btn ti-btn-primary-full" href="{% url 'office:staff-create' %}">Add staff</a>
+  <button type="button" class="ti-btn ti-btn-primary-full !mb-0" id="staff-open-create" data-create-url="{% url 'office:staff-create' %}">Add Staff</button>
 </div>
 <div class="box">
+  <div class="box-header">
+    <div class="box-title">Office accounts</div>
+    <form method="get" class="office-staff-filters">
+      <input type="search" name="q" value="{{ query }}" class="form-control" placeholder="Name, username, or employee ID">
+      <select name="role" class="form-control">
+        <option value="">All roles</option>
+        <option value="staff" {% if current_role == "staff" %}selected{% endif %}>Records Personnel</option>
+        <option value="admin" {% if current_role == "admin" %}selected{% endif %}>Administrator</option>
+      </select>
+      <button class="ti-btn ti-btn-primary-full !mb-0" type="submit">Search</button>
+    </form>
+  </div>
   <div class="box-body !p-0">
-    <table class="table min-w-full">
-      <thead><tr class="border-b"><th class="text-start">Username</th><th class="text-start">Name</th><th class="text-start">Employee ID</th><th class="text-start">Role</th></tr></thead>
-      <tbody>
-        {% for person in staff_members %}
-        <tr class="border-b">
-          <td>{{ person.username }}</td>
-          <td>{{ person.get_full_name|default:"—" }}</td>
-          <td>{{ person.profile.employee_id|default:"—" }}</td>
-          <td>{{ person.get_role_display }}</td>
-        </tr>
-        {% empty %}<tr><td colspan="4" class="p-4">No staff accounts.</td></tr>{% endfor %}
-      </tbody>
-    </table>
+    <div class="table-responsive">
+      <table class="table whitespace-nowrap min-w-full">
+        <thead>
+          <tr class="border-b">
+            <th class="text-start">Employee ID</th>
+            <th class="text-start">Full name</th>
+            <th class="text-start">Email</th>
+            <th class="text-start">Username</th>
+            <th class="text-start">Role</th>
+            <th class="text-start">Account status</th>
+            <th class="text-start">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for person in staff_members %}
+          <tr class="border-b">
+            <td>{{ person.profile.employee_id|default:"—" }}</td>
+            <td>{{ person.get_full_name|default:person.username }}</td>
+            <td>{{ person.email|default:"—" }}</td>
+            <td>{{ person.username }}</td>
+            <td>{{ person.get_role_display }}</td>
+            <td>{% if person.is_active %}<span class="badge bg-outline-success">Active</span>{% else %}<span class="badge bg-outline-danger">Inactive</span>{% endif %}</td>
+            <td>
+              <div class="office-row-actions">
+                <button type="button" class="text-primary bg-transparent border-0 p-0" data-view-open="view-staff-{{ person.pk }}" data-view-title="{{ person.get_full_name|default:person.username }}">View</button>
+                <template id="view-staff-{{ person.pk }}">
+                  <p><strong>Employee ID:</strong> {{ person.profile.employee_id|default:"—" }}</p>
+                  <p><strong>Full name:</strong> {{ person.get_full_name|default:"—" }}</p>
+                  <p><strong>Email:</strong> {{ person.email|default:"—" }}</p>
+                  <p><strong>Username:</strong> {{ person.username }}</p>
+                  <p><strong>Role:</strong> {{ person.get_role_display }}</p>
+                  <p><strong>Account status:</strong> {% if person.is_active %}<span class="badge bg-outline-success">Active</span>{% else %}<span class="badge bg-outline-danger">Inactive</span>{% endif %}</p>
+                  <p><strong>Contact:</strong> {{ person.profile.contact_number|default:"—" }}</p>
+                  <div class="box mt-3 mb-0">
+                    <div class="box-header"><div class="box-title">Assigned requests</div></div>
+                    <div class="box-body !p-0">
+                      <div class="table-responsive">
+                        <table class="table min-w-full">
+                          <thead><tr class="border-b"><th class="text-start">Number</th><th class="text-start">Student</th><th class="text-start">Document</th><th class="text-start">Status</th></tr></thead>
+                          <tbody>
+                            {% for item in person.assigned_document_requests.all|slice:":8" %}
+                            <tr class="border-b">
+                              <td><a class="text-primary" href="{% url 'office:request-detail' item.pk %}?stage=all">{{ item.request_number }}</a></td>
+                              <td>{{ item.student.get_full_name|default:item.student.username }}</td>
+                              <td>{{ item.document_type.name }}</td>
+                              <td><span class="badge {{ item.status|status_badge }}">{{ item.status|status_label }}</span></td>
+                            </tr>
+                            {% empty %}<tr><td colspan="4" class="p-4">No assigned requests.</td></tr>{% endfor %}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                </template>
+                <button
+                  type="button"
+                  class="text-primary bg-transparent border-0 p-0"
+                  data-staff-edit
+                  data-edit-url="{% url 'office:staff-edit' person.pk %}"
+                  data-employee-id="{{ person.profile.employee_id }}"
+                  data-first-name="{{ person.first_name }}"
+                  data-last-name="{{ person.last_name }}"
+                  data-email="{{ person.email }}"
+                  data-username="{{ person.username }}"
+                  data-role="{{ person.role }}"
+                  data-contact="{{ person.profile.contact_number }}"
+                  data-active="{% if person.is_active %}1{% else %}0{% endif %}"
+                  data-admin="{% if person.is_administrator %}1{% else %}0{% endif %}"
+                >Edit</button>
+                {% if person.is_active and not person.is_administrator %}
+                <form method="post" action="{% url 'office:staff-status' person.pk %}" data-swal-title="Deactivate staff" data-swal="Assignment history will be kept." data-swal-confirm="Deactivate">
+                  {% csrf_token %}
+                  <button type="submit" class="text-danger bg-transparent border-0 p-0">Deactivate</button>
+                </form>
+                {% elif not person.is_active and not person.is_administrator %}
+                <form method="post" action="{% url 'office:staff-status' person.pk %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="activate" value="1">
+                  <button type="submit" class="text-success bg-transparent border-0 p-0">Reactivate</button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% empty %}<tr><td colspan="7" class="p-4">No staff accounts.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
   </div>
   {% include "office/includes/pagination.html" %}
 </div>
+
+<div id="staff-edit-modal" class="office-modal {% if not open_edit_modal %}hidden{% endif %}" aria-hidden="{% if open_edit_modal %}false{% else %}true{% endif %}" {% if open_create_modal %}data-open-create="1"{% endif %}>
+  <div class="office-modal__backdrop" data-staff-close></div>
+  <div class="office-modal__dialog office-modal__dialog--form" role="dialog" aria-modal="true" aria-labelledby="staff-edit-title">
+    <div class="office-modal__header">
+      <h5 id="staff-edit-title" class="mb-0 font-medium">{% if open_create_modal %}Add staff{% else %}Edit staff{% endif %}</h5>
+      <button type="button" class="office-modal__close" data-staff-close aria-label="Close">&times;</button>
+    </div>
+    <form method="post" id="staff-edit-form" action="{% if open_create_modal %}{% url 'office:staff-create' %}{% elif edit_form.instance.pk %}{% url 'office:staff-edit' edit_form.instance.pk %}{% else %}#{% endif %}">
+      {% csrf_token %}
+      <input type="hidden" name="modal" value="1">
+      <div class="office-modal__body">
+        <div class="office-form-grid">
+          <div class="office-form-field mb-3">
+            <label class="form-label" for="staff-edit-employee-id">Employee ID</label>
+            <input class="form-control w-full !rounded-md" type="text" name="employee_id" id="staff-edit-employee-id" maxlength="30" required value="{{ edit_form.employee_id.value|default:'' }}">
+            {% if edit_form.employee_id.errors %}<div class="text-danger text-sm">{{ edit_form.employee_id.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="office-form-field mb-3">
+            <label class="form-label" for="staff-edit-username">Username</label>
+            <input class="form-control w-full !rounded-md" type="text" name="username" id="staff-edit-username" required value="{{ edit_form.username.value|default:'' }}">
+            {% if edit_form.username.errors %}<div class="text-danger text-sm">{{ edit_form.username.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="office-form-field mb-3">
+            <label class="form-label" for="staff-edit-first-name">First name</label>
+            <input class="form-control w-full !rounded-md" type="text" name="first_name" id="staff-edit-first-name" required value="{{ edit_form.first_name.value|default:'' }}">
+            {% if edit_form.first_name.errors %}<div class="text-danger text-sm">{{ edit_form.first_name.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="office-form-field mb-3">
+            <label class="form-label" for="staff-edit-last-name">Last name</label>
+            <input class="form-control w-full !rounded-md" type="text" name="last_name" id="staff-edit-last-name" required value="{{ edit_form.last_name.value|default:'' }}">
+            {% if edit_form.last_name.errors %}<div class="text-danger text-sm">{{ edit_form.last_name.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="office-form-field office-form-field-full mb-3">
+            <label class="form-label" for="staff-edit-email">Email</label>
+            <input class="form-control w-full !rounded-md" type="email" name="email" id="staff-edit-email" required value="{{ edit_form.email.value|default:'' }}">
+            {% if edit_form.email.errors %}<div class="text-danger text-sm">{{ edit_form.email.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="office-form-field mb-3">
+            <label class="form-label" for="staff-edit-role">Role</label>
+            <select class="form-control w-full !rounded-md" name="role" id="staff-edit-role">
+              <option value="staff" {% if edit_form.role.value == "staff" %}selected{% endif %}>Records Personnel</option>
+              <option value="admin" {% if edit_form.role.value == "admin" %}selected{% endif %}>Administrator</option>
+            </select>
+            {% if edit_form.role.errors %}<div class="text-danger text-sm">{{ edit_form.role.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="office-form-field mb-3">
+            <label class="form-label" for="staff-edit-contact">Contact number</label>
+            <input class="form-control w-full !rounded-md" type="text" name="contact_number" id="staff-edit-contact" value="{{ edit_form.contact_number.value|default:'' }}">
+          </div>
+          <div class="office-form-field office-form-field-full mb-3">
+            <label class="form-label" for="staff-edit-password">Password</label>
+            <input class="form-control w-full !rounded-md" type="password" name="password" id="staff-edit-password" autocomplete="new-password" value="" {% if open_create_modal %}required{% endif %}>
+            <div class="text-textmuted text-xs mt-1" id="staff-edit-password-hint">{% if open_create_modal %}Minimum 8 characters.{% else %}Leave blank to keep the current password.{% endif %}</div>
+            {% if edit_form.password.errors %}<div class="text-danger text-sm">{{ edit_form.password.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="office-form-field office-form-field-full mb-1" id="staff-edit-active-row" {% if edit_form.instance.is_administrator %}hidden{% endif %}>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="is_active" id="staff-edit-active" {% if edit_form.is_active.value %}checked{% endif %} {% if edit_form.instance.is_administrator and not open_create_modal %}disabled{% endif %}>
+              <label class="form-check-label" for="staff-edit-active">Account is active</label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="office-modal__footer">
+        <button type="button" class="ti-btn ti-btn-light !mb-0" data-staff-close>Cancel</button>
+        <button type="submit" class="ti-btn ti-btn-primary-full !mb-0" id="staff-edit-save">{% if open_create_modal %}Save{% else %}Save changes{% endif %}</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% include "office/includes/record_view_modal.html" %}
+{% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+  const modal = document.getElementById("staff-edit-modal");
+  const form = document.getElementById("staff-edit-form");
+  if (!modal || !form) return;
+  const activeRow = document.getElementById("staff-edit-active-row");
+  const activeBox = document.getElementById("staff-edit-active");
+  const title = document.getElementById("staff-edit-title");
+  const saveButton = document.getElementById("staff-edit-save");
+  const password = document.getElementById("staff-edit-password");
+  const passwordHint = document.getElementById("staff-edit-password-hint");
+
+  function setCreateMode(enabled) {
+    if (title) title.textContent = enabled ? "Add staff" : "Edit staff";
+    if (saveButton) saveButton.textContent = enabled ? "Save" : "Save changes";
+    if (password) password.required = enabled;
+    if (passwordHint) {
+      passwordHint.textContent = enabled ? "Minimum 8 characters." : "Leave blank to keep the current password.";
+    }
+  }
+
+  const createButton = document.getElementById("staff-open-create");
+  if (createButton) {
+    createButton.addEventListener("click", () => {
+      form.action = createButton.getAttribute("data-create-url") || "#";
+      document.getElementById("staff-edit-employee-id").value = "";
+      document.getElementById("staff-edit-first-name").value = "";
+      document.getElementById("staff-edit-last-name").value = "";
+      document.getElementById("staff-edit-email").value = "";
+      document.getElementById("staff-edit-username").value = "";
+      document.getElementById("staff-edit-role").value = "staff";
+      document.getElementById("staff-edit-contact").value = "";
+      document.getElementById("staff-edit-password").value = "";
+      activeRow.hidden = false;
+      activeBox.disabled = false;
+      activeBox.checked = true;
+      setCreateMode(true);
+      openModal();
+    });
+  }
+
+  function openModal() {
+    modal.classList.remove("hidden");
+    modal.setAttribute("aria-hidden", "false");
+    document.body.classList.add("overflow-hidden");
+  }
+  function closeModal() {
+    modal.classList.add("hidden");
+    modal.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("overflow-hidden");
+  }
+
+  document.querySelectorAll("[data-staff-edit]").forEach((button) => {
+    button.addEventListener("click", () => {
+      setCreateMode(false);
+      form.action = button.getAttribute("data-edit-url") || "#";
+      document.getElementById("staff-edit-employee-id").value = button.getAttribute("data-employee-id") || "";
+      document.getElementById("staff-edit-first-name").value = button.getAttribute("data-first-name") || "";
+      document.getElementById("staff-edit-last-name").value = button.getAttribute("data-last-name") || "";
+      document.getElementById("staff-edit-email").value = button.getAttribute("data-email") || "";
+      document.getElementById("staff-edit-username").value = button.getAttribute("data-username") || "";
+      document.getElementById("staff-edit-role").value = button.getAttribute("data-role") || "staff";
+      document.getElementById("staff-edit-contact").value = button.getAttribute("data-contact") || "";
+      document.getElementById("staff-edit-password").value = "";
+      const isAdmin = button.getAttribute("data-admin") === "1";
+      activeRow.hidden = isAdmin;
+      activeBox.checked = button.getAttribute("data-active") === "1";
+      activeBox.disabled = isAdmin;
+      openModal();
+    });
+  });
+
+  modal.querySelectorAll("[data-staff-close]").forEach((el) => {
+    el.addEventListener("click", closeModal);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !modal.classList.contains("hidden")) closeModal();
+  });
+  if (!modal.classList.contains("hidden")) {
+    document.body.classList.add("overflow-hidden");
+  }
+})();
+</script>
 {% endblock %}

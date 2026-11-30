@@ -1,6 +1,6 @@
 import csv
 from datetime import datetime, time
-from django.db.models import Count, Q, Sum
+from django.db.models import Case, CharField, Count, F, Q, Sum, Value, When
 from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.dateparse import parse_date
@@ -46,6 +46,7 @@ def get_dashboard_kpis(user=None) -> dict:
 
     sync_overdue_transactions()
     today = timezone.localdate()
+    now = timezone.now()
 
     if user and user.is_authenticated and user.is_custodian_role:
         eq_qs = get_authorized_equipment_queryset(user)
@@ -56,47 +57,108 @@ def get_dashboard_kpis(user=None) -> dict:
         res_qs = Reservation.objects.all()
         brw_qs = BorrowingTransaction.objects.all()
 
-    total_equipment = eq_qs.count()
-    available_equipment = eq_qs.filter(is_active=True, status=Equipment.Status.AVAILABLE).count()
-    reserved_equipment = eq_qs.filter(is_active=True, status=Equipment.Status.RESERVED).count()
-    borrowed_equipment = eq_qs.filter(is_active=True, status=Equipment.Status.BORROWED).count()
-    maintenance_equipment = eq_qs.filter(is_active=True, status=Equipment.Status.UNDER_MAINTENANCE).count()
-    inactive_equipment = eq_qs.filter(Q(is_active=False) | Q(status=Equipment.Status.INACTIVE)).count()
+    refresh_time_sensitive_equipment_status(eq_qs)
 
-    pending_reservations = res_qs.filter(status=Reservation.Status.PENDING).count()
+    # Every equipment record falls in exactly one bucket: an inactive record
+    # (is_active=False or status=INACTIVE) is never counted as anything else,
+    # so the five status counts always add up to ``total_equipment``.
+    status_counts = {
+        row["bucket"]: row["n"]
+        for row in eq_qs.annotate(
+            bucket=Case(
+                When(Q(is_active=False) | Q(status=Equipment.Status.INACTIVE), then=Value(Equipment.Status.INACTIVE)),
+                default=F("status"),
+                output_field=CharField(),
+            )
+        )
+        .values("bucket")
+        .annotate(n=Count("id"))
+    }
+    available_equipment = status_counts.get(Equipment.Status.AVAILABLE, 0)
+    reserved_equipment = status_counts.get(Equipment.Status.RESERVED, 0)
+    borrowed_equipment = status_counts.get(Equipment.Status.BORROWED, 0)
+    maintenance_equipment = status_counts.get(Equipment.Status.UNDER_MAINTENANCE, 0)
+    inactive_equipment = status_counts.get(Equipment.Status.INACTIVE, 0)
+    total_equipment = sum(status_counts.values())
+    total_units = eq_qs.aggregate(total=Sum("total_quantity"))["total"] or 0
+
+    pending_qs = res_qs.filter(status=Reservation.Status.PENDING)
+    pending_reservations = pending_qs.count()
+    # Pending requests whose requested start time has already passed. They are
+    # only flagged for admin review; their status is never changed automatically.
+    pending_start_passed = pending_qs.filter(requested_start__lt=now).count()
     approved_reservations = res_qs.filter(
         status__in=[Reservation.Status.APPROVED, Reservation.Status.READY_FOR_ISSUANCE]
     ).count()
-    active_borrowings = brw_qs.filter(
-        status__in=[BorrowingTransaction.Status.ACTIVE, BorrowingTransaction.Status.OVERDUE]
-    ).count()
-    overdue_transactions = brw_qs.filter(status=BorrowingTransaction.Status.OVERDUE).count()
+    open_borrowings = brw_qs.filter(
+        status__in=[BorrowingTransaction.Status.ACTIVE, BorrowingTransaction.Status.OVERDUE],
+        actual_return_at__isnull=True,
+    )
+    active_borrowings = open_borrowings.count()
+    overdue_transactions = open_borrowings.filter(status=BorrowingTransaction.Status.OVERDUE).count()
     returns_today = brw_qs.filter(
         status=BorrowingTransaction.Status.RETURNED,
         actual_return_at__date=today,
     ).count()
 
-    active_pool = eq_qs.filter(is_active=True).count()
-    utilized_pool = eq_qs.filter(
-        is_active=True,
-        status__in=[Equipment.Status.BORROWED, Equipment.Status.RESERVED],
-    ).count()
+    # Utilization = (Reserved + Borrowed) / all active (non-inactive) equipment.
+    active_pool = total_equipment - inactive_equipment
+    utilized_pool = reserved_equipment + borrowed_equipment
     utilization_rate = round((utilized_pool / active_pool) * 100, 1) if active_pool > 0 else 0.0
 
     return {
         "total_equipment": total_equipment,
+        "total_units": total_units,
         "available_equipment": available_equipment,
         "reserved_equipment": reserved_equipment,
         "borrowed_equipment": borrowed_equipment,
         "under_maintenance": maintenance_equipment,
         "inactive_equipment": inactive_equipment,
         "pending_reservations": pending_reservations,
+        "pending_start_passed": pending_start_passed,
         "approved_reservations": approved_reservations,
         "active_borrowings": active_borrowings,
         "overdue_transactions": overdue_transactions,
         "returns_today": returns_today,
         "utilization_rate": utilization_rate,
     }
+
+
+def refresh_time_sensitive_equipment_status(equipment_qs) -> int:
+    """Re-run the existing availability sync for records whose status depends on the clock.
+
+    ``Equipment.status`` is stored, and AVAILABLE <-> RESERVED depends on whether an
+    approved reservation overlaps the next 24 hours. Without a refresh the dashboard could
+    show stale classifications, so only the few candidate records are re-synced.
+    """
+    from datetime import timedelta
+
+    from inventory.services import sync_equipment_availability_status
+
+    now = timezone.now()
+    candidates = (
+        equipment_qs.filter(is_active=True)
+        .filter(
+            Q(status=Equipment.Status.RESERVED)
+            | Q(
+                status=Equipment.Status.AVAILABLE,
+                reservations__status__in=[
+                    Reservation.Status.APPROVED,
+                    Reservation.Status.READY_FOR_ISSUANCE,
+                ],
+                reservations__requested_start__lte=now + timedelta(hours=24),
+                reservations__requested_end__gte=now,
+            )
+        )
+        .distinct()
+    )
+    changed = 0
+    for equipment in candidates:
+        previous = equipment.status
+        sync_equipment_availability_status(equipment)
+        if equipment.status != previous:
+            changed += 1
+    return changed
 
 
 def _parse_date_bounds(date_from: str | None, date_to: str | None):

@@ -3,70 +3,77 @@
 {% block title %}{{ borrowing.transaction_reference }}{% endblock %}
 
 {% block content %}
-  <div class="md:flex block items-center justify-between my-6 page-header-breadcrumb">
+  <div class="page-header-breadcrumb">
     <div>
-      <h4 class="mb-0 font-semibold text-lg">Borrowing Transaction {{ borrowing.transaction_reference }}</h4>
-      <p class="mt-0.5 mb-0 text-textmuted text-xs">Equipment: {{ borrowing.equipment.name }} ({{ borrowing.equipment.asset_code }})</p>
+      <h4>Borrowing Transaction {{ borrowing.transaction_reference }}</h4>
+      <p class="text-textmuted">Equipment: {{ borrowing.equipment.name }} ({{ borrowing.equipment.asset_code }})</p>
     </div>
-    <div class="flex gap-2">
+    <div>
       {% if borrowing.status != "RETURNED" %}
-        <a href="{% url 'web:return_process' borrowing.pk %}" class="ti-btn ti-btn-primary-full text-xs">Process Return</a>
+        <a href="{% url 'web:return_process' borrowing.pk %}" class="ti-btn ti-btn-primary-full"><i class="lu-package-check" aria-hidden="true"></i> Process Return</a>
       {% endif %}
-      <a href="{% url 'web:active_borrowings' %}" class="ti-btn ti-btn-light text-xs">Back</a>
+      <a href="{% url 'web:active_borrowings' %}" class="ti-btn ti-btn-light"><i class="lu-arrow-left" aria-hidden="true"></i> Back</a>
     </div>
   </div>
 
   <div class="grid grid-cols-12 gap-x-6">
-    <div class="xl:col-span-6 col-span-12">
+    <div class="xl:col-span-6 col-span-12 uems-equal">
       <div class="box">
-        <div class="box-header flex justify-between items-center">
-          <h4 class="box-title mb-0">Issuance Record</h4>
+        <div class="box-header">
+          <h4 class="box-title">Issuance Record</h4>
           {% include "partials/status_badge.html" with kind="borrowing_status" value=borrowing.status label=borrowing.get_status_display %}
         </div>
-        <div class="box-body text-xs space-y-2">
-          <p><strong>Transaction Ref:</strong> {{ borrowing.transaction_reference }}</p>
-          <p><strong>Reservation Ref:</strong> {% if borrowing.reservation %}<a href="{% url 'web:reservation_detail' borrowing.reservation.pk %}" class="text-primary">{{ borrowing.reservation.reference_number }}</a>{% else %}—{% endif %}</p>
-          <p><strong>Borrower:</strong> <a href="{% url 'web:user_detail' borrowing.borrower.pk %}" class="text-primary">{{ borrowing.borrower.display_name }}</a></p>
-          <p><strong>Equipment:</strong> <a href="{% url 'web:equipment_detail' borrowing.equipment.pk %}" class="text-primary">{{ borrowing.equipment.name }} ({{ borrowing.equipment.asset_code }})</a></p>
-          <p><strong>Quantity:</strong> {{ borrowing.quantity }}</p>
-          <p><strong>Issued At:</strong> {{ borrowing.issued_at|date:"M d, Y H:i" }}</p>
-          <p><strong>Expected Return:</strong> {{ borrowing.expected_return_at|date:"M d, Y H:i" }}</p>
-          <p><strong>Issuing Custodian:</strong> {{ borrowing.issuing_custodian.display_name }}</p>
-          <p><strong>Release Condition:</strong> {% include "partials/status_badge.html" with kind="condition" value=borrowing.condition_before_release label=borrowing.get_condition_before_release_display %}</p>
-          <p><strong>Accessories Included:</strong> {{ borrowing.accessories_included|default:"—" }}</p>
-          <p><strong>Release Remarks:</strong> {{ borrowing.release_remarks|default:"—" }}</p>
+        <div class="box-body">
+          <dl class="uems-dl">
+            <div><dt>Transaction ref</dt><dd>{{ borrowing.transaction_reference }}</dd></div>
+            <div><dt>Reservation ref</dt><dd>{% if borrowing.reservation %}<a href="{% url 'web:reservation_detail' borrowing.reservation.pk %}" class="text-primary">{{ borrowing.reservation.reference_number }}</a>{% else %}—{% endif %}</dd></div>
+            <div><dt>Borrower</dt><dd><a href="{% url 'web:user_detail' borrowing.borrower.pk %}" class="text-primary">{{ borrowing.borrower.display_name }}</a></dd></div>
+            <div><dt>Equipment</dt><dd><a href="{% url 'web:equipment_detail' borrowing.equipment.pk %}" class="text-primary">{{ borrowing.equipment.name }} ({{ borrowing.equipment.asset_code }})</a></dd></div>
+            <div><dt>Quantity</dt><dd>{{ borrowing.quantity }}</dd></div>
+            <div><dt>Issued at</dt><dd>{{ borrowing.issued_at|date:"M d, Y H:i" }}</dd></div>
+            <div><dt>Expected return</dt><dd>{{ borrowing.expected_return_at|date:"M d, Y H:i" }}</dd></div>
+            <div><dt>Issuing custodian</dt><dd>{{ borrowing.issuing_custodian.display_name }}</dd></div>
+            <div><dt>Release condition</dt><dd>{% include "partials/status_badge.html" with kind="condition" value=borrowing.condition_before_release label=borrowing.get_condition_before_release_display %}</dd></div>
+            <div><dt>Accessories included</dt><dd>{{ borrowing.accessories_included|default:"—" }}</dd></div>
+            <div class="uems-span-all"><dt>Release remarks</dt><dd>{{ borrowing.release_remarks|default:"—" }}</dd></div>
+          </dl>
         </div>
       </div>
     </div>
 
-    <div class="xl:col-span-6 col-span-12">
+    <div class="xl:col-span-6 col-span-12 uems-equal">
       <div class="box">
-        <div class="box-header"><h4 class="box-title mb-0">Return Inspection Record</h4></div>
-        <div class="box-body text-xs space-y-2">
+        <div class="box-header"><h4 class="box-title">Return Inspection Record</h4></div>
+        <div class="box-body">
           {% if borrowing.status == "RETURNED" %}
-            <p><strong>Actual Return:</strong> {{ borrowing.actual_return_at|date:"M d, Y H:i" }}</p>
-            <p><strong>Return Processor:</strong> {{ borrowing.return_processor.display_name|default:"—" }}</p>
-            <p><strong>Condition on Return:</strong> {% include "partials/status_badge.html" with kind="condition" value=borrowing.condition_on_return label=borrowing.get_condition_on_return_display %}</p>
-            <p><strong>Missing Accessories:</strong> {{ borrowing.missing_accessories|default:"None" }}</p>
-            <p><strong>Damage Reported:</strong> {% if borrowing.damage_reported %}<span class="badge bg-danger/10 text-danger">Yes</span>{% else %}No{% endif %}</p>
-            {% if borrowing.damage_notes %}<p class="text-danger"><strong>Damage Notes:</strong> {{ borrowing.damage_notes }}</p>{% endif %}
-            <p><strong>Return Remarks:</strong> {{ borrowing.return_remarks|default:"—" }}</p>
+            <dl class="uems-dl">
+              <div><dt>Actual return</dt><dd>{{ borrowing.actual_return_at|date:"M d, Y H:i" }}</dd></div>
+              <div><dt>Return processor</dt><dd>{{ borrowing.return_processor.display_name|default:"—" }}</dd></div>
+              <div><dt>Condition on return</dt><dd>{% include "partials/status_badge.html" with kind="condition" value=borrowing.condition_on_return label=borrowing.get_condition_on_return_display %}</dd></div>
+              <div><dt>Missing accessories</dt><dd>{{ borrowing.missing_accessories|default:"None" }}</dd></div>
+              <div><dt>Damage reported</dt><dd>{% if borrowing.damage_reported %}<span class="uems-status uems-status--danger">Yes</span>{% else %}No{% endif %}</dd></div>
+              <div><dt>Return remarks</dt><dd>{{ borrowing.return_remarks|default:"—" }}</dd></div>
+              {% if borrowing.damage_notes %}<div class="uems-span-all"><dt>Damage notes</dt><dd class="text-danger">{{ borrowing.damage_notes }}</dd></div>{% endif %}
+            </dl>
             {% if borrowing.return_photo %}
-              <div class="pt-2">
-                <p class="text-textmuted mb-1">Return Condition Photo:</p>
-                <img src="{{ borrowing.return_photo.url }}" alt="Return photo" class="max-h-56 rounded border border-defaultborder">
+              <div class="uems-section mt-5">
+                <h5 class="uems-section__title">Return condition photo</h5>
+                <img src="{{ borrowing.return_photo.url }}" alt="Return photo" class="max-h-56 rounded-lg border border-defaultborder">
               </div>
             {% endif %}
           {% else %}
-            <p class="text-textmuted">Equipment has not been returned yet.</p>
             {% if borrowing.is_overdue %}
-              <p class="text-danger font-semibold">Currently overdue by {{ borrowing.overdue_days }} day(s).</p>
+              <div class="uems-alert uems-alert--danger">
+                <i class="uems-alert__icon lu-triangle-alert" aria-hidden="true"></i>
+                <span><strong>Currently overdue by {{ borrowing.overdue_days }} day(s).</strong></span>
+              </div>
             {% endif %}
-            <div class="pt-3 flex gap-2">
-              <a href="{% url 'web:return_process' borrowing.pk %}" class="ti-btn ti-btn-primary-full text-xs">Process Return Now</a>
+            <p class="text-textmuted">Equipment has not been returned yet.</p>
+            <div class="flex flex-wrap gap-2 mt-3">
+              <a href="{% url 'web:return_process' borrowing.pk %}" class="ti-btn ti-btn-primary-full"><i class="lu-package-check" aria-hidden="true"></i> Process Return Now</a>
               <form method="post" action="{% url 'web:send_reminder' borrowing.pk %}">
                 {% csrf_token %}
-                <button type="submit" class="ti-btn ti-btn-light text-xs">Send Reminder</button>
+                <button type="submit" class="ti-btn ti-btn-light"><i class="lu-bell-ring" aria-hidden="true"></i> Send Reminder</button>
               </form>
             </div>
           {% endif %}

@@ -3,9 +3,18 @@
 {% block title %}{{ document_request.request_number }}{% endblock %}
 {% block content %}
 <div class="my-6 page-header-breadcrumb">
-  <h4 class="mb-0 text-defaulttextcolor font-medium">{{ document_request.request_number }}</h4>
-  <p class="text-textmuted mb-0">{{ document_request.document_type.name }} · <span class="badge {{ document_request.status|status_badge }}">{{ document_request.status|status_label }}</span></p>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h4 class="mb-0 text-defaulttextcolor font-medium">{{ document_request.request_number }}</h4>
+      <p class="text-textmuted mb-0">
+        {{ document_request.document_type.name }} ·
+        <span class="badge {{ document_request.status|status_badge }}">{{ document_request.status|status_label }}</span>
+      </p>
+    </div>
+    <a class="ti-btn ti-btn-light !mb-0" href="{{ back_url }}">{{ back_label }}</a>
+  </div>
 </div>
+
 <div class="grid grid-cols-12 gap-x-6">
   <div class="xl:col-span-8 col-span-12">
     <div class="box">
@@ -13,91 +22,415 @@
       <div class="box-body">
         <p><strong>Student:</strong> {{ document_request.student.get_full_name|default:document_request.student.username }} ({{ document_request.student.profile.student_number|default:"—" }})</p>
         <p><strong>Course:</strong> {{ document_request.student.profile.course|default:"—" }}</p>
+        <p><strong>Document type:</strong> {{ document_request.document_type.name }}</p>
         <p><strong>Copies:</strong> {{ document_request.copies }}</p>
         <p><strong>Purpose:</strong> {{ document_request.purpose }}</p>
-        <p><strong>Assigned to:</strong> {{ document_request.assigned_to|default:"Unassigned" }}</p>
+        <p><strong>Assigned personnel:</strong> {{ document_request.assigned_to|default:"Unassigned" }}</p>
+        <p><strong>Submitted:</strong> {{ document_request.submitted_at|date:"M d, Y H:i" }}</p>
+        <p><strong>Verified:</strong> {{ document_request.verified_at|date:"M d, Y H:i"|default:"—" }}</p>
+        <p><strong>Processing started:</strong> {{ document_request.processed_at|date:"M d, Y H:i"|default:"—" }}</p>
+        <p><strong>Ready:</strong> {{ document_request.ready_at|date:"M d, Y H:i"|default:"—" }}</p>
+        <p><strong>Released:</strong> {{ document_request.released_at|date:"M d, Y H:i"|default:"—" }}</p>
+        {% if document_request.review_notes %}<p><strong>Latest remarks:</strong> {{ document_request.review_notes }}</p>{% endif %}
         {% if document_request.rejection_reason %}<p><strong>Rejection reason:</strong> {{ document_request.rejection_reason }}</p>{% endif %}
+        {% if document_request.release_record %}
+        <p><strong>Recipient:</strong> {{ document_request.release_record.recipient_name }}</p>
+        <p><strong>Claiming method:</strong> {{ document_request.release_record.get_delivery_method_display }}</p>
+        <p><strong>Released by:</strong> {{ document_request.release_record.released_by|default:"—" }}</p>
+        {% endif %}
       </div>
     </div>
+
+    <div class="box">
+      <div class="box-header"><div class="box-title">Uploaded requirements</div></div>
+      <div class="box-body !p-0">
+        <div class="table-responsive">
+          <table class="table min-w-full">
+            <thead>
+              <tr class="border-b">
+                <th class="text-start">Requirement</th>
+                <th class="text-start">Type</th>
+                <th class="text-start">Status</th>
+                {% if is_verification %}<th class="text-start">Verification actions</th>{% endif %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in requirement_rows %}
+              <tr class="border-b">
+                <td>
+                  {{ row.requirement.name }}
+                  {% if row.check.remarks and not row.check.is_complete %}
+                  <div class="text-textmuted text-xs">{{ row.check.remarks }}</div>
+                  {% endif %}
+                </td>
+                <td>{% if row.requirement.is_mandatory %}Required{% else %}Optional{% endif %}</td>
+                <td>
+                  {% if row.check.is_complete %}
+                  <span class="badge bg-outline-success">Complete</span>
+                  {% elif row.check %}
+                  <span class="badge bg-outline-danger">Incomplete</span>
+                  {% else %}
+                  <span class="badge bg-outline-secondary">Not reviewed</span>
+                  {% endif %}
+                </td>
+                {% if is_verification %}
+                <td>
+                  <form method="post" class="flex flex-wrap gap-2 items-center">
+                    {% csrf_token %}
+                    <input type="hidden" name="stage" value="verification">
+                    <input type="hidden" name="action" value="check_requirement">
+                    <input type="hidden" name="requirement_id" value="{{ row.requirement.id }}">
+                    <fieldset class="flex flex-wrap gap-2 items-center border-0 p-0 m-0" {% if not verification_started %}disabled{% endif %}>
+                      <input type="text" name="remarks" class="form-control" placeholder="Remarks (required if incomplete)" value="{% if row.check.is_complete %}{% else %}{{ row.check.remarks|default:'' }}{% endif %}">
+                      <button class="ti-btn ti-btn-success-full !mb-0" type="submit" name="is_complete" value="1">Complete</button>
+                      <button class="ti-btn ti-btn-danger-full !mb-0" type="submit" name="is_complete" value="0">Incomplete</button>
+                    </fieldset>
+                  </form>
+                </td>
+                {% endif %}
+              </tr>
+              {% empty %}
+              <tr><td colspan="{% if is_verification %}4{% else %}3{% endif %}" class="p-4 text-textmuted">No requirements for this document type.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
     <div class="box">
       <div class="box-header"><div class="box-title">Attachments</div></div>
       <div class="box-body">
-        <ul>
+        <p class="text-textmuted text-sm mb-3">Click a file to preview it here.</p>
+        <ul class="list-none p-0 m-0 space-y-3">
           {% for file in document_request.attachments.all %}
-          <li class="mb-2"><a class="text-primary" href="{{ file.file.url }}" target="_blank">{{ file.original_name }}</a> ({{ file.file_size }} bytes)</li>
+          <li class="attachment-row">
+            <button
+              type="button"
+              class="attachment-preview-card attachment-preview-btn"
+              data-preview-url="{{ file.file.url }}"
+              data-preview-name="{{ file.original_name }}"
+            >
+              {% with name=file.original_name|lower %}
+              {% if ".png" in name or ".jpg" in name or ".jpeg" in name or ".gif" in name or ".webp" in name or ".bmp" in name %}
+              <img src="{{ file.file.url }}" alt="{{ file.original_name }}" class="attachment-thumb">
+              {% else %}
+              <span class="attachment-thumb attachment-thumb--file"><i class="ri-file-line text-xl"></i></span>
+              {% endif %}
+              {% endwith %}
+              <span class="attachment-preview-meta">
+                <span class="attachment-preview-name">{{ file.original_name }}</span>
+                <span class="text-textmuted text-xs">
+                  {{ file.file_size }} bytes{% if file.requirement %} · {{ file.requirement.name }}{% endif %}
+                  · Tap to preview
+                </span>
+              </span>
+              <i class="ri-eye-line attachment-preview-eye" aria-hidden="true"></i>
+            </button>
+          </li>
           {% empty %}
           <li class="text-textmuted">No files uploaded yet.</li>
           {% endfor %}
         </ul>
       </div>
     </div>
+
+    <div id="attachment-preview-modal" class="office-modal hidden" aria-hidden="true">
+      <div class="office-modal__backdrop" data-preview-close></div>
+      <div class="office-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="attachment-preview-title">
+        <div class="office-modal__header">
+          <h5 class="mb-0 font-medium" id="attachment-preview-title">Attachment preview</h5>
+          <button type="button" class="office-modal__close" data-preview-close aria-label="Close">&times;</button>
+        </div>
+        <div class="office-modal__body attachment-preview-body">
+          <img id="attachment-preview-image" class="attachment-preview-image hidden" alt="Attachment preview">
+          <iframe id="attachment-preview-frame" class="attachment-preview-frame hidden" title="Attachment preview"></iframe>
+          <p id="attachment-preview-fallback" class="text-textmuted hidden mb-0">Preview is not available for this file type. Use Download instead.</p>
+        </div>
+        <div class="office-modal__footer">
+          <a id="attachment-preview-download" class="ti-btn ti-btn-primary-full !mb-0" href="#" target="_blank" rel="noopener" download>Download</a>
+          <button type="button" class="ti-btn ti-btn-light !mb-0" data-preview-close>Close</button>
+        </div>
+      </div>
+    </div>
+
     <div class="box">
-      <div class="box-header"><div class="box-title">History</div></div>
+      <div class="box-header"><div class="box-title">Request history</div></div>
       <div class="box-body !p-0">
-        <table class="table min-w-full">
-          <thead><tr class="border-b"><th class="text-start">When</th><th class="text-start">Change</th><th class="text-start">By</th><th class="text-start">Notes</th></tr></thead>
-          <tbody>
-            {% for row in document_request.history.all %}
-            <tr class="border-b">
-              <td>{{ row.created_at|date:"M d, Y H:i" }}</td>
-              <td>{{ row.from_status|status_label }} → {{ row.to_status|status_label }}</td>
-              <td>{{ row.performed_by|default:"—" }}</td>
-              <td>{{ row.notes }}</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+        <div class="table-responsive">
+          <table class="table min-w-full">
+            <thead><tr class="border-b"><th class="text-start">When</th><th class="text-start">Change</th><th class="text-start">By</th><th class="text-start">Notes</th></tr></thead>
+            <tbody>
+              {% for row in document_request.history.all %}
+              <tr class="border-b">
+                <td>{{ row.created_at|date:"M d, Y H:i" }}</td>
+                <td>{{ row.from_status|status_label }} → {{ row.to_status|status_label }}</td>
+                <td>{{ row.performed_by|default:"—" }}</td>
+                <td>{{ row.notes }}</td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="4" class="p-4 text-textmuted">No history yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
+
   <div class="xl:col-span-4 col-span-12">
-    {% if document_request.status == status.SUBMITTED or document_request.status == status.UNDER_VERIFICATION %}
+    {% if show_monitoring_panel %}
     <div class="box">
-      <div class="box-header"><div class="box-title">Verification</div></div>
+      <div class="box-header"><div class="box-title">Monitoring only</div></div>
       <div class="box-body">
-        {% if document_request.status == status.SUBMITTED %}
-        <form method="post" class="mb-3">{% csrf_token %}<input type="hidden" name="action" value="start_verification"><button class="ti-btn ti-btn-warning-full w-full">Start verification</button></form>
+        {% if is_admin %}
+        <p class="text-textmuted text-sm mb-0">
+          Administrators assign and track request status. Verification, processing, and release are handled by the assigned records personnel.
+        </p>
+        {% else %}
+        <p class="text-textmuted text-sm mb-0">
+          All Requests is for search and tracking. Open the matching stage tab to verify, process, or release this request.
+        </p>
         {% endif %}
-        <form method="post" class="mb-3">{% csrf_token %}{{ review_form.notes }}<input type="hidden" name="action" value="accept"><button class="ti-btn ti-btn-success-full w-full mt-2">Accept for processing</button></form>
-        <form method="post">{% csrf_token %}{{ reject_form.notes }}<input type="hidden" name="action" value="reject"><button class="ti-btn ti-btn-danger-full w-full mt-2">Reject</button></form>
+        {% if not is_admin and can_verify %}
+        <a class="ti-btn ti-btn-warning-full w-full mt-3" href="{% url 'office:request-detail' document_request.pk %}?stage=verification">Open For Verification</a>
+        {% elif not is_admin and can_process %}
+        <a class="ti-btn ti-btn-primary-full w-full mt-3" href="{% url 'office:request-detail' document_request.pk %}?stage=processing">Open For Processing</a>
+        {% elif not is_admin and can_release %}
+        <a class="ti-btn ti-btn-success-full w-full mt-3" href="{% url 'office:request-detail' document_request.pk %}?stage=ready">Open Ready for Release</a>
+        {% endif %}
       </div>
     </div>
     {% endif %}
-    {% if document_request.status == status.FOR_PROCESSING %}
+
+    {% if is_triage or can_assign and is_all_stage %}
     <div class="box">
-      <div class="box-header"><div class="box-title">Processing</div></div>
+      <div class="box-header"><div class="box-title">Triage — assign records personnel</div></div>
       <div class="box-body">
-        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="mark_ready"><button class="ti-btn ti-btn-primary-full w-full">Mark ready for release</button></form>
-      </div>
-    </div>
-    {% endif %}
-    {% if document_request.status == status.READY_FOR_RELEASE %}
-    <div class="box">
-      <div class="box-header"><div class="box-title">Record release</div></div>
-      <div class="box-body">
-        <form method="post">{% csrf_token %}
-          <label class="form-label">Recipient</label>{{ release_form.recipient_name }}
-          <label class="form-label mt-2">Delivery method</label>{{ release_form.delivery_method }}
-          <label class="form-label mt-2">Notes</label>{{ release_form.notes }}
-          <input type="hidden" name="action" value="release">
-          <button class="ti-btn ti-btn-success-full w-full mt-3">Record release</button>
-        </form>
-      </div>
-    </div>
-    {% endif %}
-    {% if document_request.status != status.RELEASED and document_request.status != status.REJECTED %}
-    <div class="box">
-      <div class="box-header"><div class="box-title">Assign staff</div></div>
-      <div class="box-body">
-        <form method="post">{% csrf_token %}
-          <label class="form-label">Staff</label>{{ assign_form.staff }}
-          <label class="form-label mt-2">Notes</label>{{ assign_form.notes }}
+        <p class="text-textmuted text-sm mb-3">
+          Administrator only. Route this Submitted request to a clerk who will verify, process, and release it.
+        </p>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="stage" value="triage">
           <input type="hidden" name="action" value="assign">
-          <button class="ti-btn ti-btn-primary-full w-full mt-3">Assign</button>
+          <label class="form-label">Records personnel</label>{{ assign_form.staff }}
+          <label class="form-label mt-2">Routing notes</label>{{ assign_form.notes }}
+          <button class="ti-btn ti-btn-primary-full w-full mt-3">Assign / route</button>
         </form>
       </div>
     </div>
     {% endif %}
+
+    {% if is_verification %}
+    <div class="box">
+      <div class="box-header"><div class="box-title">Verification actions</div></div>
+      <div class="box-body">
+        {% if not verification_started %}
+        <p class="text-textmuted text-sm mb-3">Start verification first before reviewing requirements or updating status.</p>
+        <form method="post" class="mb-4">
+          {% csrf_token %}
+          <input type="hidden" name="stage" value="verification">
+          <input type="hidden" name="action" value="start_verification">
+          <button class="ti-btn ti-btn-warning-full w-full">Start verification</button>
+        </form>
+        {% endif %}
+        <form method="post" class="mb-3">
+          {% csrf_token %}
+          <input type="hidden" name="stage" value="verification">
+          <input type="hidden" name="action" value="accept">
+          <fieldset class="border-0 p-0 m-0" {% if not verification_started %}disabled{% endif %}>
+            <label class="form-label">Verification remarks (optional)</label>
+            {{ review_form.notes }}
+            <button
+              class="ti-btn ti-btn-success-full w-full mt-2"
+              {% if not requirements_ready %}disabled{% endif %}
+            >Verify and move to processing</button>
+            {% if verification_started and not requirements_ready %}
+            <p class="text-textmuted text-xs mt-2 mb-0">Mark every required attachment complete before moving this request to processing.</p>
+            {% endif %}
+          </fieldset>
+        </form>
+        <form method="post" id="verification-decision-form">
+          {% csrf_token %}
+          <input type="hidden" name="stage" value="verification">
+          <fieldset class="border-0 p-0 m-0" {% if not verification_started %}disabled{% endif %}>
+            <label class="form-label">{{ reject_form.notes.label }}</label>
+            {{ reject_form.notes }}
+            <button
+              class="ti-btn ti-btn-light w-full mt-2"
+              type="submit"
+              name="action"
+              value="return_for_correction"
+            >Return to student for corrections</button>
+            <button
+              class="ti-btn ti-btn-danger-full w-full mt-2"
+              type="submit"
+              name="action"
+              value="reject"
+              onclick="return confirm('Reject this request? The student will be notified.');"
+            >Reject with reason</button>
+          </fieldset>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if is_processing %}
+    <div class="box">
+      <div class="box-header"><div class="box-title">Processing updates</div></div>
+      <div class="box-body">
+        <form method="post" id="processing-updates-form">
+          {% csrf_token %}
+          <input type="hidden" name="stage" value="processing">
+          <label class="form-label" for="processing-note">{{ processing_note_form.notes.label }}</label>
+          <p class="text-textmuted text-xs mb-2">Optional log while the document is being prepared.</p>
+          {{ processing_note_form.notes }}
+          <button
+            class="ti-btn ti-btn-light w-full mt-2"
+            type="submit"
+            name="action"
+            value="remark"
+          >Save processing note</button>
+        </form>
+      </div>
+    </div>
+    <div class="box">
+      <div class="box-header"><div class="box-title">Complete processing</div></div>
+      <div class="box-body">
+        <form method="post" id="release-ready-form">
+          {% csrf_token %}
+          <input type="hidden" name="stage" value="processing">
+          <input type="hidden" name="action" value="mark_ready">
+          <label class="form-label" for="release-instructions">{{ release_ready_form.notes.label }}</label>
+          <p class="text-textmuted text-xs mb-2">The student sees this in the app when the request is Ready for Release.</p>
+          <div class="flex flex-wrap gap-2 mb-2">
+            <button type="button" class="release-preset" data-preset="Window 2 · Bring valid school ID">Window 2 · Bring valid school ID</button>
+            <button type="button" class="release-preset" data-preset="Records Office · Bring a valid school ID">Records Office · Bring a valid school ID</button>
+            <button type="button" class="release-preset" data-preset="Claim within 3 working days · Bring valid school ID">Claim within 3 working days · Bring valid school ID</button>
+          </div>
+          {{ release_ready_form.notes }}
+          <button class="ti-btn ti-btn-primary-full w-full mt-2">Mark Ready for Release</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if is_ready %}
+    <div class="box">
+      <div class="box-header"><div class="box-title">Confirm release</div></div>
+      <div class="box-body">
+        <form method="post" onsubmit="return confirm('Record this release? This becomes permanent transaction history.');">
+          {% csrf_token %}
+          <input type="hidden" name="stage" value="ready">
+          <input type="hidden" name="action" value="release">
+          <label class="form-label" for="receiving-person">Receiving person</label>{{ release_form.recipient_name }}
+          <label class="form-label mt-2" for="claiming-method">Claiming Method</label>{{ release_form.delivery_method }}
+          <label class="form-label mt-2">Notes</label>{{ release_form.notes }}
+          <p class="text-textmuted text-xs mt-2 mb-0">Releasing personnel: {{ request.user.get_full_name|default:request.user.username }} · timestamp is saved automatically.</p>
+          <button class="ti-btn ti-btn-success-full w-full mt-3">Confirm release</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
   </div>
 </div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+  const modal = document.getElementById("attachment-preview-modal");
+  if (!modal) return;
+  const title = document.getElementById("attachment-preview-title");
+  const image = document.getElementById("attachment-preview-image");
+  const frame = document.getElementById("attachment-preview-frame");
+  const fallback = document.getElementById("attachment-preview-fallback");
+  const download = document.getElementById("attachment-preview-download");
+
+  function previewKind(name) {
+    const lower = (name || "").toLowerCase();
+    if (/\.(png|jpe?g|gif|webp|bmp)$/.test(lower)) return "image";
+    if (/\.pdf$/.test(lower)) return "pdf";
+    return "other";
+  }
+
+  function resetPreview() {
+    image.classList.add("hidden");
+    frame.classList.add("hidden");
+    fallback.classList.add("hidden");
+    image.removeAttribute("src");
+    frame.removeAttribute("src");
+  }
+
+  function openPreview(url, name) {
+    resetPreview();
+    title.textContent = name || "Attachment preview";
+    download.href = url;
+    const kind = previewKind(name);
+    if (kind === "image") {
+      image.src = url;
+      image.classList.remove("hidden");
+    } else if (kind === "pdf") {
+      frame.src = url;
+      frame.classList.remove("hidden");
+    } else {
+      fallback.classList.remove("hidden");
+    }
+    modal.classList.remove("hidden");
+    modal.setAttribute("aria-hidden", "false");
+  }
+
+  function closePreview() {
+    modal.classList.add("hidden");
+    modal.setAttribute("aria-hidden", "true");
+    resetPreview();
+  }
+
+  document.querySelectorAll(".attachment-preview-btn").forEach((btn) => {
+    btn.addEventListener("click", () => openPreview(btn.dataset.previewUrl, btn.dataset.previewName));
+  });
+  modal.querySelectorAll("[data-preview-close]").forEach((el) => {
+    el.addEventListener("click", closePreview);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !modal.classList.contains("hidden")) closePreview();
+  });
+})();
+(function () {
+  const field = document.getElementById("release-instructions");
+  if (!field) return;
+  document.querySelectorAll(".release-preset").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      field.value = chip.dataset.preset || "";
+      document.querySelectorAll(".release-preset").forEach((item) => item.classList.remove("is-selected"));
+      chip.classList.add("is-selected");
+      field.focus();
+    });
+  });
+})();
+(function () {
+  const method = document.getElementById("claiming-method");
+  const person = document.getElementById("receiving-person");
+  if (!method || !person) return;
+  const studentName = (person.dataset.studentName || "").trim();
+
+  function applyClaimingMethod() {
+    if (method.value === "authorized_representative") {
+      person.placeholder = "Representative's full name";
+      if (studentName && person.value.trim() === studentName) {
+        person.value = "";
+      }
+      return;
+    }
+    person.placeholder = "Student's full name";
+    if (studentName && !person.value.trim()) {
+      person.value = studentName;
+    }
+  }
+
+  method.addEventListener("change", applyClaimingMethod);
+  applyClaimingMethod();
+})();
+</script>
 {% endblock %}

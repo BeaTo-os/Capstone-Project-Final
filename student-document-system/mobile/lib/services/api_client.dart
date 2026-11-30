@@ -164,9 +164,14 @@ class ApiClient {
     return DocumentRequest.fromJson(data as Map<String, dynamic>);
   }
 
+  Future<DocumentRequest> resubmitRequest(int id) async {
+    final data = await _send("POST", "/requests/$id/resubmit/");
+    return DocumentRequest.fromJson(data as Map<String, dynamic>);
+  }
+
   Future<void> uploadAttachment({
     required int requestId,
-    required int requirementId,
+    int? requirementId,
     String? filePath,
     List<int>? fileBytes,
     required String fileName,
@@ -175,14 +180,23 @@ class ApiClient {
     final request = http.MultipartRequest("POST", uri);
     request.headers["Authorization"] = "Token $token";
     request.headers["Accept"] = "application/json";
-    request.fields["requirement"] = requirementId.toString();
+    if (requirementId != null) {
+      request.fields["requirement"] = requirementId.toString();
+    }
     if (fileBytes != null) {
       request.files.add(http.MultipartFile.fromBytes("file", fileBytes, filename: fileName));
     } else {
       request.files.add(await http.MultipartFile.fromPath("file", filePath!, filename: fileName));
     }
-    final streamed = await request.send();
-    final response = await http.Response.fromStream(streamed);
+    late final http.Response response;
+    try {
+      final streamed = await request.send();
+      response = await http.Response.fromStream(streamed);
+    } catch (_) {
+      throw ApiException(
+        "Cannot reach the server at ${ApiConfig.baseUrl}. Start Django with start_backend.bat first.",
+      );
+    }
     if (response.statusCode == 401) {
       onUnauthorized?.call();
       throw ApiException("Your session expired. Please log in again.", statusCode: 401);
@@ -203,6 +217,13 @@ class ApiClient {
   Future<DocumentRequest> verifyRequest(int id, {required String decision, String notes = ""}) async {
     final data = await _send("POST", "/requests/$id/verify/", body: {
       "decision": decision,
+      "notes": notes,
+    });
+    return DocumentRequest.fromJson(data as Map<String, dynamic>);
+  }
+
+  Future<DocumentRequest> returnForCorrection(int id, {required String notes}) async {
+    final data = await _send("POST", "/requests/$id/return-for-correction/", body: {
       "notes": notes,
     });
     return DocumentRequest.fromJson(data as Map<String, dynamic>);

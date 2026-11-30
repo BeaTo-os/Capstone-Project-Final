@@ -73,17 +73,37 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         emptyMessage: _unreadOnly ? 'You have no unread notifications.' : 'No notifications yet.',
         emptyIcon: Icons.notifications_off_outlined,
         loader: (page) => api.notifications(unreadOnly: _unreadOnly, page: page),
-        itemBuilder: (context, n) => Card(
-          color: n.isRead ? Colors.white : const Color(0xFFEAF2FF),
+        itemBuilder: (context, n) {
+          final scheme = Theme.of(context).colorScheme;
+          final muted = AppTheme.mutedOf(context);
+          return Card(
+          color: n.isRead ? scheme.surface : scheme.primaryContainer,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTheme.radius),
+            side: BorderSide(color: n.isRead ? scheme.outlineVariant : scheme.primary.withValues(alpha: 0.3)),
+          ),
           child: ListTile(
-            leading: Icon(_icon(n.type), color: n.isRead ? Colors.grey : AppTheme.primary),
-            title: Text(n.title, style: TextStyle(fontWeight: n.isRead ? FontWeight.normal : FontWeight.bold)),
+            contentPadding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+            leading: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: (n.isRead ? muted : scheme.primary).withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(_icon(n.type), color: n.isRead ? muted : scheme.primary, size: 22),
+            ),
+            title: Text(n.title, style: TextStyle(fontWeight: n.isRead ? FontWeight.w500 : FontWeight.w700)),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const SizedBox(height: 2),
                 Text(n.message),
                 const SizedBox(height: 4),
-                Text(fmtDateTime(n.createdAt), style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                Text(
+                  n.isRead ? fmtDateTime(n.createdAt) : 'Unread · ${fmtDateTime(n.createdAt)}',
+                  style: TextStyle(fontSize: 12, color: muted),
+                ),
               ],
             ),
             trailing: n.isRead
@@ -101,7 +121,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     },
                   ),
           ),
-        ),
+        );
+        },
       ),
     );
   }
@@ -151,7 +172,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final auth = context.watch<AuthProvider>();
     final u = auth.user!;
     return ListView(
-      padding: const EdgeInsets.all(12),
+      padding: AppSpacing.cardList,
       children: [
         Card(
           child: Padding(
@@ -161,12 +182,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 Row(
                   children: [
-                    CircleAvatar(
-                      radius: 28,
-                      backgroundColor: AppTheme.primary,
+                    Container(
+                      width: 60,
+                      height: 60,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AppTheme.primary,
+                      ),
                       child: Text(
-                        u.fullName.isEmpty ? '?' : u.fullName.trim().split(' ').map((p) => p[0]).take(2).join().toUpperCase(),
-                        style: const TextStyle(color: Colors.white, fontSize: 20),
+                        u.fullName.trim().isEmpty
+                            ? '?'
+                            : u.fullName.trim().split(RegExp(r'\s+')).map((p) => p[0]).take(2).join().toUpperCase(),
+                        style: const TextStyle(color: AppTheme.onPrimaryFill, fontSize: 22, fontWeight: FontWeight.w700),
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -174,8 +202,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(u.fullName, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                          Text(u.roleDisplay, style: const TextStyle(color: AppTheme.primary)),
+                          Text(u.fullName, style: Theme.of(context).textTheme.titleLarge),
+                          const SizedBox(height: 4),
+                          StatusChip(status: 'ACTIVE', label: u.roleDisplay),
                         ],
                       ),
                     ),
@@ -199,22 +228,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text('Change password', style: TextStyle(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 12),
+                  Row(children: [
+                    Icon(Icons.lock_outline, size: 20, color: Theme.of(context).colorScheme.primary),
+                    const SizedBox(width: 8),
+                    Text('Change password', style: Theme.of(context).textTheme.titleMedium),
+                  ]),
+                  const SizedBox(height: 14),
                   TextFormField(
                     controller: _current,
                     obscureText: true,
                     decoration: const InputDecoration(labelText: 'Current password'),
                     validator: (v) => Validators.required(v, 'Current password'),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: AppSpacing.md),
                   TextFormField(
                     controller: _next,
                     obscureText: true,
                     decoration: const InputDecoration(labelText: 'New password (min. 8 characters)'),
                     validator: (v) => Validators.minLength(v, 8, 'New password'),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: AppSpacing.md),
                   TextFormField(
                     controller: _confirm,
                     obscureText: true,
@@ -232,27 +265,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(AppSpacing.lg),
           child: OutlinedButton.icon(
             key: const Key('logout_button'),
-            style: OutlinedButton.styleFrom(foregroundColor: AppTheme.danger, minimumSize: const Size.fromHeight(48)),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppTheme.danger,
+              minimumSize: const Size.fromHeight(48),
+              side: BorderSide(color: AppTheme.danger.withValues(alpha: 0.5)),
+            ),
             onPressed: () async {
-              final ok = await showDialog<bool>(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: const Text('Sign out?'),
-                  content: const Text('You will need to sign in again to continue.'),
-                  actions: [
-                    TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-                    FilledButton(
-                      style: FilledButton.styleFrom(minimumSize: const Size(100, 44)),
-                      onPressed: () => Navigator.pop(ctx, true),
-                      child: const Text('Sign out'),
-                    ),
-                  ],
-                ),
+              final ok = await confirmDialog(
+                context,
+                title: 'Sign out?',
+                message: 'You will need to sign in again to continue.',
+                confirmLabel: 'Sign out',
               );
-              if (ok == true) await auth.logout();
+              if (ok) await auth.logout();
             },
             icon: const Icon(Icons.logout),
             label: const Text('Sign Out'),

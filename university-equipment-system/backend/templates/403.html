@@ -1,11 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Access Denied{% endblock %}
 {% block content %}
-  <div class="box my-10 max-w-lg mx-auto text-center">
-    <div class="box-body py-10 space-y-3">
-      <h2 class="text-3xl font-bold text-danger">403 — Access Denied</h2>
-      <p class="text-xs text-textmuted">You do not have permission to access this resource.</p>
-      <a href="{% url 'web:dashboard' %}" class="ti-btn ti-btn-primary-full text-xs">Return to Home</a>
+  <div class="box uems-error-page">
+    <div class="box-body">
+      <div class="uems-empty">
+        <span class="uems-empty__icon uems-empty__icon--danger" aria-hidden="true"><i class="lu-shield-alert"></i></span>
+        <h2 class="uems-error-page__title">Access denied</h2>
+        <p class="uems-error-page__text">You do not have permission to access this resource.</p>
+        <a href="{% url 'web:dashboard' %}" class="ti-btn ti-btn-primary-full"><i class="lu-house" aria-hidden="true"></i> Return to Home</a>
+      </div>
     </div>
   </div>
 {% endblock %}

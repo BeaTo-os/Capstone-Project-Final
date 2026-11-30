@@ -85,5 +85,5 @@ class StaffListView(generics.ListAPIView):
 
     serializer_class = UserSerializer
     permission_classes = [IsRecordsStaffOrAdmin]
-    queryset = User.objects.filter(role__in=[User.Role.STAFF, User.Role.ADMIN], is_active=True)
+    queryset = User.objects.filter(role=User.Role.STAFF, is_active=True)
     search_fields = ["username", "first_name", "last_name", "profile__employee_id"]

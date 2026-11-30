@@ -1,32 +1,43 @@
 {% extends "base.html" %}
+{% load uems_tags %}
 
 {% block title %}System Settings{% endblock %}
 
 {% block content %}
-  <div class="my-6">
-    <h4 class="mb-0 font-semibold text-lg">System Settings</h4>
-    <p class="text-xs text-textmuted mb-0">Configure university header label, default borrowing duration, and policy rules.</p>
+  <div class="page-header-breadcrumb">
+    <div>
+      <h4>System Settings</h4>
+      <p class="text-textmuted">Configure university header label, default borrowing duration, and policy rules.</p>
+    </div>
   </div>
 
-  <div class="box max-w-2xl">
+  <div class="box uems-form-box">
     <div class="box-body">
-      <form method="post" class="space-y-4">
+      <form method="post" class="uems-form-stack" novalidate>
         {% csrf_token %}
-        {% for field in form %}
-          <div>
-            {% if field.name == "allow_borrower_qr_scan" %}
-              <div class="flex items-center gap-2">
-                {{ field }}
-                <label for="{{ field.id_for_label }}" class="form-label mb-0 text-xs font-medium">{{ field.label }}</label>
-              </div>
-            {% else %}
-              <label for="{{ field.id_for_label }}" class="form-label text-xs font-medium">{{ field.label }}</label>
-              {{ field }}
-            {% endif %}
-            {% if field.errors %}<p class="text-xs text-danger mt-1">{{ field.errors|join:", " }}</p>{% endif %}
+        {% form_errors form %}
+
+        <section class="uems-section" aria-labelledby="sec-general">
+          <h5 class="uems-section__title" id="sec-general">General</h5>
+          <div class="uems-form-grid">
+            {% form_field form.institution_name %}
+            {% form_field form.support_email %}
           </div>
-        {% endfor %}
-        <button type="submit" class="ti-btn ti-btn-primary-full">Save Settings</button>
+        </section>
+
+        <section class="uems-section" aria-labelledby="sec-policy">
+          <h5 class="uems-section__title" id="sec-policy">Borrowing policy</h5>
+          <div class="uems-form-grid">
+            {% form_field form.default_max_borrow_days %}
+            {% form_field form.return_reminder_hours_before %}
+            {% form_field form.require_approval_for_reservations %}
+            {% form_field form.allow_borrower_qr_scan %}
+          </div>
+        </section>
+
+        <div class="uems-form-actions">
+          <button type="submit" class="ti-btn ti-btn-primary-full">Save Settings</button>
+        </div>
       </form>
     </div>
   </div>

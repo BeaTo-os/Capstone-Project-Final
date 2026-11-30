@@ -28,10 +28,24 @@ class StyledFormMixin:
 class LoginForm(StyledFormMixin, forms.Form):
     username = forms.CharField(
         max_length=150,
-        widget=forms.TextInput(attrs={"placeholder": "Enter username", "autofocus": True}),
+        widget=forms.TextInput(
+            attrs={
+                "placeholder": "e.g. jdelacruz",
+                "autofocus": True,
+                "autocomplete": "username",
+                "autocapitalize": "none",
+                "spellcheck": "false",
+            }
+        ),
     )
     password = forms.CharField(
-        widget=forms.PasswordInput(attrs={"placeholder": "Enter password", "id": "signin-password"})
+        widget=forms.PasswordInput(
+            attrs={
+                "placeholder": "Enter your password",
+                "id": "signin-password",
+                "autocomplete": "current-password",
+            }
+        )
     )
 
     def __init__(self, *args, **kwargs):

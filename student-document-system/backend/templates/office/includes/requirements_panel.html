@@ -1,0 +1,168 @@
+{% comment %}
+Requires: document_type, requirements, requirement_form, next_url (optional)
+{% endcomment %}
+<div class="box">
+  <div class="box-header flex flex-wrap justify-between items-center gap-2">
+    <div>
+      <div class="box-title">Document requirements</div>
+      <p class="text-textmuted text-sm mb-0 mt-1">View-only list. Use Edit or Delete on the right, or Add requirement.</p>
+    </div>
+    <button type="button" class="ti-btn ti-btn-primary-full !mb-0" data-req-open-add>Add requirement</button>
+  </div>
+  <div class="box-body !p-0">
+    <div class="table-responsive">
+      <table class="table min-w-full">
+        <thead>
+          <tr class="border-b">
+            <th class="text-start">Requirement</th>
+            <th class="text-start">Instructions</th>
+            <th class="text-start">Required</th>
+            <th class="text-start">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in requirements %}
+          <tr class="border-b align-top">
+            <td class="font-semibold">{{ item.name }}</td>
+            <td class="max-w-xs whitespace-normal">{{ item.description|default:"—" }}</td>
+            <td>
+              {% if item.is_mandatory %}
+              <span class="badge bg-outline-primary">Required</span>
+              {% else %}
+              <span class="badge bg-outline-secondary">Optional</span>
+              {% endif %}
+            </td>
+            <td class="whitespace-nowrap">
+              <div class="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  class="text-primary bg-transparent border-0 p-0"
+                  data-req-open-edit
+                  data-id="{{ item.pk }}"
+                  data-name="{{ item.name|escape }}"
+                  data-description="{{ item.description|escape }}"
+                  data-mandatory="{% if item.is_mandatory %}1{% else %}0{% endif %}"
+                  data-edit-url="{% url 'office:requirement-edit' item.pk %}"
+                >Edit</button>
+                <form method="post" action="{% url 'office:requirement-delete' item.pk %}" data-swal-title="Delete requirement" data-swal="This requirement will be removed." data-swal-confirm="Delete">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ next_url }}">
+                  <button type="submit" class="text-danger bg-transparent border-0 p-0">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="p-4 text-textmuted">No requirements yet. Click Add requirement to create one.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="requirement-add-modal" class="office-modal hidden" aria-hidden="true">
+  <div class="office-modal__backdrop" data-req-close></div>
+  <div class="office-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="requirement-add-title">
+    <div class="office-modal__header">
+      <h5 id="requirement-add-title" class="mb-0 font-medium">Add requirement</h5>
+      <button type="button" class="office-modal__close" data-req-close aria-label="Close">&times;</button>
+    </div>
+    <form method="post" action="{% url 'office:requirement-add' document_type.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next_url }}">
+      <div class="office-modal__body">
+        {% include "office/includes/requirement_modal_fields.html" with form=requirement_form %}
+      </div>
+      <div class="office-modal__footer">
+        <button type="button" class="ti-btn ti-btn-light !mb-0" data-req-close>Cancel</button>
+        <button type="submit" class="ti-btn ti-btn-primary-full !mb-0">Save requirement</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="requirement-edit-modal" class="office-modal hidden" aria-hidden="true">
+  <div class="office-modal__backdrop" data-req-close></div>
+  <div class="office-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="requirement-edit-title">
+    <div class="office-modal__header">
+      <h5 id="requirement-edit-title" class="mb-0 font-medium">Edit requirement</h5>
+      <button type="button" class="office-modal__close" data-req-close aria-label="Close">&times;</button>
+    </div>
+    <form method="post" id="requirement-edit-form" action="#">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next_url }}">
+      <div class="office-modal__body">
+        <div class="office-form-grid">
+          <div class="office-form-field office-form-field-full mb-3">
+            <label class="form-label" for="edit-req-name">Requirement name</label>
+            <input class="form-control w-full !rounded-md" type="text" name="name" id="edit-req-name" required>
+          </div>
+          <div class="office-form-field office-form-field-full mb-3">
+            <label class="form-label" for="edit-req-description">Instructions</label>
+            <textarea class="form-control w-full !rounded-md" name="description" id="edit-req-description" rows="3"></textarea>
+          </div>
+          <div class="office-form-field office-form-field-full mb-1">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="is_mandatory" id="edit-req-mandatory">
+              <label class="form-check-label" for="edit-req-mandatory">Required</label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="office-modal__footer">
+        <button type="button" class="ti-btn ti-btn-light !mb-0" data-req-close>Cancel</button>
+        <button type="submit" class="ti-btn ti-btn-primary-full !mb-0">Save changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+(function () {
+  function openModal(el) {
+    if (!el) return;
+    el.classList.remove("hidden");
+    el.setAttribute("aria-hidden", "false");
+    document.body.classList.add("overflow-hidden");
+  }
+  function closeModal(el) {
+    if (!el) return;
+    el.classList.add("hidden");
+    el.setAttribute("aria-hidden", "true");
+    if (!document.querySelector(".office-modal:not(.hidden)")) {
+      document.body.classList.remove("overflow-hidden");
+    }
+  }
+  function closeAll() {
+    document.querySelectorAll(".office-modal").forEach(closeModal);
+  }
+
+  const addModal = document.getElementById("requirement-add-modal");
+  const editModal = document.getElementById("requirement-edit-modal");
+  const editForm = document.getElementById("requirement-edit-form");
+
+  document.querySelectorAll("[data-req-open-add]").forEach((btn) => {
+    btn.addEventListener("click", () => openModal(addModal));
+  });
+
+  document.querySelectorAll("[data-req-open-edit]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!editForm) return;
+      editForm.action = btn.getAttribute("data-edit-url") || "#";
+      document.getElementById("edit-req-name").value = btn.getAttribute("data-name") || "";
+      document.getElementById("edit-req-description").value = btn.getAttribute("data-description") || "";
+      document.getElementById("edit-req-mandatory").checked = btn.getAttribute("data-mandatory") === "1";
+      openModal(editModal);
+    });
+  });
+
+  document.querySelectorAll("[data-req-close]").forEach((el) => {
+    el.addEventListener("click", closeAll);
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeAll();
+  });
+})();
+</script>

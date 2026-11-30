@@ -3,43 +3,54 @@
 {% block title %}Active Borrowings{% endblock %}
 
 {% block content %}
-  <div class="md:flex block items-center justify-between my-6 page-header-breadcrumb">
+  <div class="page-header-breadcrumb">
     <div>
-      <h4 class="mb-0 font-semibold text-lg">Active Borrowing Transactions</h4>
-      <p class="mt-0.5 mb-0 text-textmuted text-xs">Monitor issued equipment, due dates, return reminders, and return processing.</p>
+      <h4>Active Borrowing Transactions</h4>
+      <p class="text-textmuted">Monitor issued equipment, due dates, return reminders, and return processing.</p>
     </div>
-    <a href="{% url 'web:issuance_queue' %}" class="ti-btn ti-btn-primary-full !py-1.5 !px-3 text-xs">New Issuance</a>
+    <div>
+      <a href="{% url 'web:issuance_queue' %}" class="ti-btn ti-btn-primary-full"><i class="lu-package-open" aria-hidden="true"></i> New Issuance</a>
+    </div>
   </div>
 
-  <div class="box">
+  <div class="box uems-filters">
     <div class="box-body">
-      <form method="get" class="grid grid-cols-12 gap-3 items-end">
-        <div class="md:col-span-6 col-span-12">
-          <label class="form-label text-xs font-medium">Search</label>
-          <input type="text" name="q" value="{{ filters.q }}" class="form-control" placeholder="Transaction ref, borrower, asset code...">
+      <form method="get" class="uems-filter-form" role="search" aria-label="Filter active borrowings">
+        <div class="uems-field uems-field--search">
+          <label for="filter-q" class="form-label">Search</label>
+          <div class="uems-input-icon">
+            <i class="lu-search" aria-hidden="true"></i>
+            <input type="search" id="filter-q" name="q" value="{{ filters.q }}" class="form-control" placeholder="Transaction ref, borrower, asset code…">
+          </div>
         </div>
-        <div class="md:col-span-4 col-span-8">
-          <label class="form-label text-xs font-medium">Status</label>
-          <select name="status" class="form-select">
+        <div class="uems-field">
+          <label for="filter-status" class="form-label">Status</label>
+          <select id="filter-status" name="status" class="form-select">
             <option value="">Active &amp; Overdue</option>
             <option value="ACTIVE" {% if filters.status == "ACTIVE" %}selected{% endif %}>Active</option>
             <option value="OVERDUE" {% if filters.status == "OVERDUE" %}selected{% endif %}>Overdue</option>
           </select>
         </div>
-        <div class="md:col-span-2 col-span-4 flex gap-1">
-          <button type="submit" class="ti-btn ti-btn-primary-full w-full text-xs">Filter</button>
-          <a href="{% url 'web:active_borrowings' %}" class="ti-btn ti-btn-light text-xs"><i class="fe fe-x"></i></a>
+        <div class="uems-filter-actions">
+          <button type="submit" class="ti-btn ti-btn-primary-full">Apply</button>
+          <a href="{% url 'web:active_borrowings' %}" class="ti-btn ti-btn-light" title="Clear filters" aria-label="Clear filters"><i class="lu-x" aria-hidden="true"></i></a>
         </div>
       </form>
     </div>
   </div>
 
   <div class="box">
+    <div class="box-header">
+      <h4 class="box-title">
+        Borrowings
+        <span class="text-textmuted font-normal">· {{ page_obj.paginator.count }} result{{ page_obj.paginator.count|pluralize }}</span>
+      </h4>
+    </div>
     <div class="box-body !p-0">
       <div class="table-responsive">
-        <table class="table whitespace-nowrap min-w-full">
+        <table class="table whitespace-nowrap">
           <thead>
-            <tr class="border-b border-defaultborder">
+            <tr>
               <th class="text-start">Transaction</th>
               <th class="text-start">Equipment</th>
               <th class="text-start">Borrower</th>
@@ -50,36 +61,36 @@
           </thead>
           <tbody>
             {% for b in page_obj %}
-              <tr class="border-b border-defaultborder">
+              <tr>
                 <td class="font-semibold">
                   <a href="{% url 'web:borrowing_detail' b.pk %}" class="text-primary">{{ b.transaction_reference }}</a>
-                  {% if b.reservation %}<div class="text-[11px] text-textmuted">Res: {{ b.reservation.reference_number }}</div>{% endif %}
+                  {% if b.reservation %}<div class="text-xs font-normal text-textmuted">Res: {{ b.reservation.reference_number }}</div>{% endif %}
                 </td>
-                <td>
+                <td class="uems-wrap">
                   <div class="font-medium">{{ b.equipment.name }}</div>
-                  <div class="text-[11px] text-textmuted">{{ b.equipment.asset_code }} · Qty {{ b.quantity }}</div>
+                  <div class="text-xs text-textmuted">{{ b.equipment.asset_code }} · Qty {{ b.quantity }}</div>
                 </td>
                 <td>{{ b.borrower.display_name }}</td>
-                <td class="text-xs">
+                <td>
                   <div>Out: {{ b.issued_at|date:"M d, Y H:i" }}</div>
                   <div class="{% if b.is_overdue %}text-danger font-semibold{% else %}text-textmuted{% endif %}">Due: {{ b.expected_return_at|date:"M d, Y H:i" }}</div>
                 </td>
                 <td>
                   {% include "partials/status_badge.html" with kind="borrowing_status" value=b.status label=b.get_status_display %}
-                  {% if b.overdue_days %}<div class="text-[11px] text-danger mt-0.5">{{ b.overdue_days }} day(s) overdue</div>{% endif %}
+                  {% if b.overdue_days %}<div class="text-xs text-danger font-semibold mt-1">{{ b.overdue_days }} day(s) overdue</div>{% endif %}
                 </td>
                 <td class="text-end">
-                  <div class="inline-flex gap-1">
-                    <a href="{% url 'web:return_process' b.pk %}" class="ti-btn ti-btn-sm ti-btn-primary-full">Return</a>
+                  <div class="uems-actions">
+                    <a href="{% url 'web:return_process' b.pk %}" class="ti-btn ti-btn-sm ti-btn-primary-full"><i class="lu-package-check" aria-hidden="true"></i> Return</a>
                     <form method="post" action="{% url 'web:send_reminder' b.pk %}">
                       {% csrf_token %}
-                      <button type="submit" class="ti-btn ti-btn-sm ti-btn-light" title="Send Return Reminder"><i class="fe fe-bell"></i></button>
+                      <button type="submit" class="ti-btn ti-btn-sm ti-btn-light" title="Send return reminder" aria-label="Send return reminder for {{ b.transaction_reference }}"><i class="lu-bell" aria-hidden="true"></i></button>
                     </form>
                   </div>
                 </td>
               </tr>
             {% empty %}
-              <tr><td colspan="6" class="text-center py-8 text-xs text-textmuted">No active borrowing transactions.</td></tr>
+              <tr><td colspan="6" class="text-center">No active borrowing transactions.</td></tr>
             {% endfor %}
           </tbody>
         </table>

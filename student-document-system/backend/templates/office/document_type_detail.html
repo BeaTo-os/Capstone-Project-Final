@@ -1,0 +1,71 @@
+{% extends "office/base.html" %}
+{% block title %}{{ document_type.name }}{% endblock %}
+{% block content %}
+<div class="my-6 flex flex-wrap justify-between items-center gap-3">
+  <div>
+    <h4 class="mb-0 font-medium">{{ document_type.name }}</h4>
+    <p class="text-textmuted mb-0 text-sm">Document Catalog · {{ document_type.code }}</p>
+  </div>
+  {% if request.user.is_administrator %}
+  <div class="flex flex-wrap gap-2">
+    <button
+      type="button"
+      class="ti-btn ti-btn-primary-full !mb-0"
+      data-doctype-edit
+      data-edit-url="{% url 'office:document-type-edit' document_type.pk %}"
+      data-next="detail"
+      data-name="{{ document_type.name }}"
+      data-code="{{ document_type.code }}"
+      data-description="{{ document_type.description }}"
+      data-guidelines="{{ document_type.guidelines }}"
+      data-active="{% if document_type.is_active %}1{% else %}0{% endif %}"
+    >Edit document type</button>
+    {% if not document_type.is_active %}
+    <form method="post" action="{% url 'office:document-type-archive' document_type.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="restore" value="1">
+      <button class="ti-btn ti-btn-success-full !mb-0" type="submit">Restore</button>
+    </form>
+    {% endif %}
+    <form method="post" action="{% url 'office:document-type-delete' document_type.pk %}" data-swal-title="Delete document type" data-swal="If this type already has requests, it will be marked unavailable instead of removed." data-swal-confirm="Delete">
+      {% csrf_token %}
+      <button class="ti-btn ti-btn-danger-full !mb-0" type="submit">Delete</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<div class="box mb-6">
+  <div class="box-header"><div class="box-title">Document type details</div></div>
+  <div class="box-body">
+    <div class="office-form-grid">
+      <div class="mb-3">
+        <div class="text-textmuted text-xs uppercase tracking-wide mb-1">Abbreviation</div>
+        <div class="font-semibold">{{ document_type.code }}</div>
+      </div>
+      <div class="mb-3">
+        <div class="text-textmuted text-xs uppercase tracking-wide mb-1">Availability</div>
+        <div>{% if document_type.is_active %}<span class="badge bg-outline-success">Available</span>{% else %}<span class="badge bg-outline-secondary">Unavailable</span>{% endif %}</div>
+      </div>
+      <div class="office-form-field-full mb-3">
+        <div class="text-textmuted text-xs uppercase tracking-wide mb-1">Description</div>
+        <div>{{ document_type.description }}</div>
+      </div>
+      <div class="office-form-field-full mb-3">
+        <div class="text-textmuted text-xs uppercase tracking-wide mb-1">Guidelines</div>
+        <div>{{ document_type.guidelines }}</div>
+      </div>
+      <div class="mb-0">
+        <div class="text-textmuted text-xs uppercase tracking-wide mb-1">Existing requests</div>
+        <div>{{ request_count }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% url 'office:document-type-detail' document_type.pk as next_url %}
+{% include "office/includes/requirements_panel.html" with document_type=document_type requirements=requirements requirement_form=requirement_form next_url=next_url %}
+{% if request.user.is_administrator %}
+{% include "office/includes/document_type_edit_modal.html" %}
+{% endif %}
+{% endblock %}

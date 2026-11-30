@@ -1,55 +1,79 @@
 {% extends "office/base.html" %}
+{% load office_extras %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
-<div class="md:flex block items-center justify-between my-6 page-header-breadcrumb">
+<div class="md:flex block items-center justify-between my-4 page-header-breadcrumb">
   <div>
-    <h4 class="mb-0 text-defaulttextcolor font-medium">Hi, welcome back!</h4>
-    <p class="-mt-[0.2rem] mb-0 text-textmuted">Live records office queue and processing stats</p>
+    <h4 class="office-page-title mb-1">Welcome back, {{ request.user.first_name|default:request.user.username }}</h4>
+    <p class="office-page-copy mb-0">Records Office overview of live document requests.</p>
+  </div>
+  <div class="office-date mt-2 md:mt-0">{{ today|date:"l, F j, Y" }}</div>
+</div>
+
+<div class="grid grid-cols-12 office-grid">
+  <div class="xl:col-span-3 lg:col-span-6 md:col-span-6 col-span-12">
+    <div class="box office-kpi">
+      <div class="box-body">
+        <div class="flex items-start gap-3">
+          <span class="office-icon office-icon-navy"><i class="ri-file-list-3-line"></i></span>
+          <div>
+            <p class="office-kpi-label">Total Document Requests</p>
+            <h4 class="office-kpi-value">{{ total_requests }}</h4>
+            <p class="office-kpi-hint">All requests on file</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="xl:col-span-3 lg:col-span-6 md:col-span-6 col-span-12">
+    <div class="box office-kpi">
+      <div class="box-body">
+        <div class="flex items-start gap-3">
+          <span class="office-icon office-icon-blue"><i class="ri-time-line"></i></span>
+          <div>
+            <p class="office-kpi-label">Pending Requests</p>
+            <h4 class="office-kpi-value">{{ pending_queue }}</h4>
+            <p class="office-kpi-hint">Not yet released</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="xl:col-span-3 lg:col-span-6 md:col-span-6 col-span-12">
+    <div class="box office-kpi">
+      <div class="box-body">
+        <div class="flex items-start gap-3">
+          <span class="office-icon office-icon-amber"><i class="ri-shield-check-line"></i></span>
+          <div>
+            <p class="office-kpi-label">Under Verification</p>
+            <h4 class="office-kpi-value">{{ verification_count }}</h4>
+            <p class="office-kpi-hint">Waiting completeness review</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="xl:col-span-3 lg:col-span-6 md:col-span-6 col-span-12">
+    <div class="box office-kpi">
+      <div class="box-body">
+        <div class="flex items-start gap-3">
+          <span class="office-icon office-icon-green"><i class="ri-checkbox-circle-line"></i></span>
+          <div>
+            <p class="office-kpi-label">Released This Month</p>
+            <h4 class="office-kpi-value">{{ released_this_month }}</h4>
+            <p class="office-kpi-hint">Completed in {{ today|date:"F Y" }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
-<div class="grid grid-cols-12 gap-x-6">
-  <div class="xl:col-span-3 lg:col-span-6 col-span-12">
-    <div class="box overflow-hidden sales-box bg-primary-gradient !rounded-sm">
-      <div class="px-4 pt-4 pb-4">
-        <h6 class="mb-3 text-[.75rem] font-medium text-fixed-white">PENDING QUEUE</h6>
-        <h4 class="font-bold text-[1.25rem] text-fixed-white">{{ pending_queue }}</h4>
-        <p class="mb-0 text-[.75rem] text-fixed-white opacity-[0.7]">Requests not yet released</p>
-      </div>
-    </div>
-  </div>
-  <div class="xl:col-span-3 lg:col-span-6 col-span-12">
-    <div class="box overflow-hidden sales-card bg-warning-gradient !rounded-sm">
-      <div class="px-4 pt-4 pb-4">
-        <h6 class="mb-3 text-[.75rem] font-medium text-fixed-white">UNDER VERIFICATION</h6>
-        <h4 class="text-[1.25rem] font-bold text-fixed-white">{{ verification_count }}</h4>
-        <p class="mb-0 text-[.75rem] text-fixed-white opacity-[0.7]">Waiting for completeness check</p>
-      </div>
-    </div>
-  </div>
-  <div class="xl:col-span-3 lg:col-span-6 col-span-12">
-    <div class="box overflow-hidden sales-card bg-success-gradient !rounded-sm">
-      <div class="px-4 pt-4 pb-4">
-        <h6 class="mb-3 text-[.75rem] font-medium text-fixed-white">RELEASED THIS MONTH</h6>
-        <h4 class="text-[1.25rem] font-bold text-fixed-white">{{ released_this_month }}</h4>
-        <p class="mb-0 text-[.75rem] text-fixed-white opacity-[0.7]">Completed releases</p>
-      </div>
-    </div>
-  </div>
-  <div class="xl:col-span-3 lg:col-span-6 col-span-12">
-    <div class="box overflow-hidden sales-card bg-danger-gradient !rounded-sm">
-      <div class="px-4 pt-4 pb-4">
-        <h6 class="mb-3 text-[.75rem] font-medium text-fixed-white">AVG TURNAROUND</h6>
-        <h4 class="text-[1.25rem] font-bold text-fixed-white">{% if average_hours %}{{ average_hours }} h{% else %}—{% endif %}</h4>
-        <p class="mb-0 text-[.75rem] text-fixed-white opacity-[0.7]">Submit to release</p>
-      </div>
-    </div>
-  </div>
-</div>
-<div class="grid grid-cols-12 gap-x-6">
+
+<div class="grid grid-cols-12 office-grid">
   <div class="xl:col-span-7 col-span-12">
-    <div class="box">
+    <div class="box h-full">
       <div class="box-header">
-        <h4 class="box-title mb-0">Requests by status</h4>
+        <h4 class="box-title mb-0">Requests by Status</h4>
       </div>
       <div class="box-body">
         <div id="statusChart"></div>
@@ -57,54 +81,98 @@
     </div>
   </div>
   <div class="xl:col-span-5 col-span-12">
-    <div class="box">
+    <div class="box h-full">
       <div class="box-header">
-        <h4 class="box-title mb-0">Office snapshot</h4>
+        <h4 class="box-title mb-0">Requests by Document Type</h4>
       </div>
       <div class="box-body">
-        <p>Total requests: <strong>{{ total_requests }}</strong></p>
-        <p>Students: <strong>{{ student_count }}</strong></p>
-        <p>Records personnel: <strong>{{ staff_count }}</strong></p>
-        <p>Ready for release: <strong>{{ ready_count }}</strong></p>
-        <p>Rejected: <strong>{{ rejected_count }}</strong></p>
+        {% for row in requests_by_type %}
+        <div class="office-type-row">
+          <div class="office-type-head">
+            <span class="office-type-name">{{ row.name }}</span>
+            <span class="office-type-count">{{ row.count }} <span class="office-type-percent">({{ row.percent }}%)</span></span>
+          </div>
+          <div class="office-type-track"><span class="office-type-fill" style="width: {{ row.percent }}%;"></span></div>
+        </div>
+        {% empty %}
+        <p class="text-textmuted mb-0">No active document types yet.</p>
+        {% endfor %}
       </div>
     </div>
   </div>
 </div>
-<div class="grid grid-cols-12 gap-x-6">
-  <div class="col-span-12">
+
+<div class="grid grid-cols-12 office-grid">
+  <div class="xl:col-span-8 col-span-12">
     <div class="box">
-      <div class="box-header">
-        <h4 class="box-title mb-0">Recent requests</h4>
+      <div class="box-header office-header-single flex items-center justify-between gap-3">
+        <h4 class="box-title mb-0">Recent Document Requests</h4>
+        <a class="ti-btn ti-btn-light office-header-pill !mb-0" href="{% url 'office:document-management' %}?stage=all">Open Document Management</a>
       </div>
       <div class="box-body !p-0">
+        <form method="get" class="office-filter-row">
+          <input type="search" name="q" value="{{ query }}" class="form-control" placeholder="Search request or student">
+          <select name="status" class="form-control">
+            <option value="">All statuses</option>
+            {% for value, label in status_choices %}
+            <option value="{{ value }}" {% if current_status == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <button class="ti-btn ti-btn-primary-full !mb-0" type="submit">Filter</button>
+          {% if query or current_status %}<a class="ti-btn ti-btn-light !mb-0" href="{% url 'office:dashboard' %}">Clear</a>{% endif %}
+        </form>
         <div class="table-responsive">
           <table class="table whitespace-nowrap min-w-full">
             <thead>
               <tr class="border-b border-defaultborder">
-                <th class="text-start">Request No.</th>
-                <th class="text-start">Student</th>
-                <th class="text-start">Document</th>
+                <th class="text-start">Request Number</th>
+                <th class="text-start">Student Name</th>
+                <th class="text-start">Document Type</th>
+                <th class="text-start">Date Submitted</th>
                 <th class="text-start">Status</th>
-                <th class="text-start">Submitted</th>
+                <th class="text-start">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {% load office_extras %}
               {% for item in recent_requests %}
               <tr class="border-b border-defaultborder">
-                <td><a class="text-primary" href="{% url 'office:request-detail' item.pk %}">{{ item.request_number }}</a></td>
-                <td>{{ item.student.get_username }}</td>
+                <td>{{ item.request_number }}</td>
+                <td>{{ item.student.get_full_name|default:item.student.username }}</td>
                 <td>{{ item.document_type.name }}</td>
-                <td><span class="badge {{ item.status|status_badge }}">{{ item.status|status_label }}</span></td>
                 <td>{{ item.submitted_at|date:"M d, Y H:i" }}</td>
+                <td><span class="badge {{ item.status|status_badge }}">{{ item.status|status_label }}</span></td>
+                <td><a class="text-primary" href="{% url 'office:request-detail' item.pk %}?stage=all">View Details</a></td>
               </tr>
               {% empty %}
-              <tr><td colspan="5" class="text-center p-4 text-textmuted">No requests yet.</td></tr>
+              <tr><td colspan="6" class="text-center p-4 text-textmuted">No matching requests.</td></tr>
               {% endfor %}
             </tbody>
           </table>
         </div>
+      </div>
+    </div>
+  </div>
+  <div class="xl:col-span-4 col-span-12">
+    <div class="box h-full">
+      <div class="box-header">
+        <h4 class="box-title mb-0">Recent Activities</h4>
+      </div>
+      <div class="box-body">
+        {% for item in recent_activities %}
+        <div class="office-activity">
+          <span class="office-status-dot dot-{{ item.to_status }} mt-1"></span>
+          <div class="office-activity-body">
+            <p class="office-activity-title">{{ item|activity_title }}</p>
+            <p class="office-activity-meta">
+              {{ item.request.request_number }}
+              {% if item.performed_by %} · {{ item.performed_by.get_full_name|default:item.performed_by.username }}{% endif %}
+              · {{ item.created_at|date:"M d, Y H:i" }}
+            </p>
+          </div>
+        </div>
+        {% empty %}
+        <p class="text-textmuted mb-0">No recent activity.</p>
+        {% endfor %}
       </div>
     </div>
   </div>
@@ -113,11 +181,27 @@
 {% block extra_js %}
 <script>
   new ApexCharts(document.querySelector("#statusChart"), {
-    chart: { type: "bar", height: 320, toolbar: { show: false } },
+    chart: { type: "bar", height: 300, toolbar: { show: false }, fontFamily: "inherit" },
     series: [{ name: "Requests", data: {{ chart_counts|safe }} }],
-    xaxis: { categories: {{ chart_labels|safe }} },
-    colors: ["#845adf"],
-    dataLabels: { enabled: false }
+    xaxis: {
+      categories: {{ chart_labels|safe }},
+      labels: { rotate: -20, style: { colors: "#6B6354", fontSize: "11px" } },
+      axisBorder: { show: false },
+      axisTicks: { show: false }
+    },
+    yaxis: {
+      min: 0,
+      decimalsInFloat: 0,
+      labels: {
+        formatter: function (val) { return Math.round(val); },
+        style: { colors: "#6B6354", fontSize: "11px" }
+      }
+    },
+    colors: ["#103324"],
+    plotOptions: { bar: { borderRadius: 4, columnWidth: "42%" } },
+    dataLabels: { enabled: false },
+    grid: { borderColor: "#D8C8AE", strokeDashArray: 4, padding: { left: 8, right: 8 } },
+    tooltip: { theme: "light" }
   }).render();
 </script>
 {% endblock %}

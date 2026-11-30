@@ -55,7 +55,9 @@ class DocumentDetailScreen extends StatelessWidget {
           FilledButton(
             onPressed: () {
               Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => NewRequestScreen(documentType: documentType)),
+                MaterialPageRoute(
+                  builder: (_) => NewRequestScreen(initialDocumentType: documentType),
+                ),
               );
             },
             child: const Text("Request this document"),

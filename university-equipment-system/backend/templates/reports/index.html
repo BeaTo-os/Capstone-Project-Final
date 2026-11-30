@@ -3,80 +3,100 @@
 {% block title %}Reports &amp; Analytics{% endblock %}
 
 {% block content %}
-  <div class="md:flex block items-center justify-between my-6 page-header-breadcrumb no-print">
+  <div class="page-header-breadcrumb no-print">
     <div>
-      <h4 class="mb-0 font-semibold text-lg">Reports &amp; Analytics</h4>
-      <p class="mt-0.5 mb-0 text-textmuted text-xs">Live inventory, reservation, borrowing, return, utilization, and overdue reports from PostgreSQL.</p>
+      <h4>Reports &amp; Analytics</h4>
+      <p class="text-textmuted">Live inventory, reservation, borrowing, return, utilization, and overdue reports from PostgreSQL.</p>
     </div>
-    <div class="flex flex-wrap gap-2">
-      <a href="?export=inventory&category={{ filters.category }}&location={{ filters.location }}&equipment={{ filters.equipment }}" class="ti-btn ti-btn-light text-xs"><i class="fe fe-download me-1"></i>Inventory CSV</a>
-      <a href="?export=reservations&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&category={{ filters.category }}&location={{ filters.location }}&borrower={{ filters.borrower }}" class="ti-btn ti-btn-light text-xs"><i class="fe fe-download me-1"></i>Reservations CSV</a>
-      <a href="?export=borrowings&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&category={{ filters.category }}&location={{ filters.location }}&borrower={{ filters.borrower }}" class="ti-btn ti-btn-light text-xs"><i class="fe fe-download me-1"></i>Borrowings CSV</a>
-      <a href="?export=overdue&location={{ filters.location }}" class="ti-btn ti-btn-light text-xs"><i class="fe fe-download me-1"></i>Overdue CSV</a>
-      <button type="button" onclick="window.print()" class="ti-btn ti-btn-primary-full text-xs"><i class="fe fe-printer me-1"></i>Print Report</button>
+    <div>
+      <button type="button" onclick="window.print()" class="ti-btn ti-btn-primary-full"><i class="lu-printer" aria-hidden="true"></i> Print Report</button>
     </div>
   </div>
 
-  <!-- Filter Bar -->
-  <div class="box no-print">
+  <!-- Filters -->
+  <div class="box uems-filters no-print">
     <div class="box-body">
-      <form method="get" class="grid grid-cols-12 gap-3 items-end">
-        <div class="xl:col-span-2 md:col-span-4 col-span-6">
-          <label class="form-label text-xs font-medium">From Date</label>
-          <input type="date" name="date_from" value="{{ filters.date_from }}" class="form-control">
+      <form method="get" class="uems-filter-form uems-filter-form--dense" aria-label="Report filters">
+        <div class="uems-field">
+          <label for="rep-from" class="form-label">From date</label>
+          <input type="date" id="rep-from" name="date_from" value="{{ filters.date_from }}" class="form-control">
         </div>
-        <div class="xl:col-span-2 md:col-span-4 col-span-6">
-          <label class="form-label text-xs font-medium">To Date</label>
-          <input type="date" name="date_to" value="{{ filters.date_to }}" class="form-control">
+        <div class="uems-field">
+          <label for="rep-to" class="form-label">To date</label>
+          <input type="date" id="rep-to" name="date_to" value="{{ filters.date_to }}" class="form-control">
         </div>
-        <div class="xl:col-span-2 md:col-span-4 col-span-6">
-          <label class="form-label text-xs font-medium">Category</label>
-          <select name="category" class="form-select">
+        <div class="uems-field">
+          <label for="rep-category" class="form-label">Category</label>
+          <select id="rep-category" name="category" class="form-select">
             <option value="">All Categories</option>
             {% for cat in categories %}
               <option value="{{ cat.pk }}" {% if filters.category == cat.pk|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
             {% endfor %}
           </select>
         </div>
-        <div class="xl:col-span-2 md:col-span-4 col-span-6">
-          <label class="form-label text-xs font-medium">Location</label>
-          <select name="location" class="form-select">
+        <div class="uems-field">
+          <label for="rep-location" class="form-label">Location</label>
+          <select id="rep-location" name="location" class="form-select">
             <option value="">All Locations</option>
             {% for loc in locations %}
               <option value="{{ loc.pk }}" {% if filters.location == loc.pk|stringformat:"s" %}selected{% endif %}>{{ loc.name }}</option>
             {% endfor %}
           </select>
         </div>
-        <div class="xl:col-span-2 md:col-span-4 col-span-6">
-          <label class="form-label text-xs font-medium">Borrower</label>
-          <select name="borrower" class="form-select">
+        <div class="uems-field">
+          <label for="rep-borrower" class="form-label">Borrower</label>
+          <select id="rep-borrower" name="borrower" class="form-select">
             <option value="">All Borrowers</option>
             {% for b in borrowers %}
               <option value="{{ b.pk }}" {% if filters.borrower == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.display_name }}</option>
             {% endfor %}
           </select>
         </div>
-        <div class="xl:col-span-2 md:col-span-4 col-span-6 flex gap-1">
-          <button type="submit" class="ti-btn ti-btn-primary-full w-full text-xs">Run Report</button>
-          <a href="{% url 'web:reports' %}" class="ti-btn ti-btn-light text-xs"><i class="fe fe-x"></i></a>
+        <div class="uems-filter-actions">
+          <button type="submit" class="ti-btn ti-btn-primary-full">Run Report</button>
+          <a href="{% url 'web:reports' %}" class="ti-btn ti-btn-light" title="Clear filters" aria-label="Clear filters"><i class="lu-x" aria-hidden="true"></i></a>
         </div>
       </form>
+
+      <div class="uems-export-row">
+        <span class="uems-export-row__label"><i class="lu-download" aria-hidden="true"></i> Export CSV</span>
+        <a href="?export=inventory&category={{ filters.category }}&location={{ filters.location }}&equipment={{ filters.equipment }}" class="ti-btn ti-btn-sm ti-btn-light">Inventory</a>
+        <a href="?export=reservations&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&category={{ filters.category }}&location={{ filters.location }}&borrower={{ filters.borrower }}" class="ti-btn ti-btn-sm ti-btn-light">Reservations</a>
+        <a href="?export=borrowings&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&category={{ filters.category }}&location={{ filters.location }}&borrower={{ filters.borrower }}" class="ti-btn ti-btn-sm ti-btn-light">Borrowings</a>
+        <a href="?export=overdue&location={{ filters.location }}" class="ti-btn ti-btn-sm ti-btn-light">Overdue</a>
+      </div>
     </div>
   </div>
 
-  <!-- Summary Cards -->
-  <div class="grid grid-cols-12 gap-x-6">
-    <div class="xl:col-span-3 sm:col-span-6 col-span-12">
-      <div class="box"><div class="box-body"><div class="text-xs text-textmuted">Filtered Equipment</div><h4 class="text-2xl font-bold mt-1">{{ payload.inventory_summary.total_items }}</h4></div></div>
+  <!-- Summary -->
+  <div class="uems-kpi-grid uems-kpi-grid--4">
+    <div class="uems-kpi uems-kpi--primary">
+      <div class="min-w-0 flex-1">
+        <p class="uems-kpi__label">Filtered Equipment</p>
+        <p class="uems-kpi__value">{{ payload.inventory_summary.total_items }}</p>
+      </div>
+      <span class="uems-kpi__icon" aria-hidden="true"><i class="lu-package"></i></span>
     </div>
-    <div class="xl:col-span-3 sm:col-span-6 col-span-12">
-      <div class="box"><div class="box-body"><div class="text-xs text-textmuted">Reservations</div><h4 class="text-2xl font-bold mt-1">{{ payload.reservation_summary.total }}</h4></div></div>
+    <div class="uems-kpi uems-kpi--info">
+      <div class="min-w-0 flex-1">
+        <p class="uems-kpi__label">Reservations</p>
+        <p class="uems-kpi__value">{{ payload.reservation_summary.total }}</p>
+      </div>
+      <span class="uems-kpi__icon" aria-hidden="true"><i class="lu-calendar-check"></i></span>
     </div>
-    <div class="xl:col-span-3 sm:col-span-6 col-span-12">
-      <div class="box"><div class="box-body"><div class="text-xs text-textmuted">Borrowing Transactions</div><h4 class="text-2xl font-bold mt-1">{{ payload.borrowing_summary.total }}</h4></div></div>
+    <div class="uems-kpi uems-kpi--success">
+      <div class="min-w-0 flex-1">
+        <p class="uems-kpi__label">Borrowing Transactions</p>
+        <p class="uems-kpi__value">{{ payload.borrowing_summary.total }}</p>
+      </div>
+      <span class="uems-kpi__icon" aria-hidden="true"><i class="lu-repeat"></i></span>
     </div>
-    <div class="xl:col-span-3 sm:col-span-6 col-span-12">
-      <div class="box"><div class="box-body"><div class="text-xs text-textmuted">Overdue Count</div><h4 class="text-2xl font-bold mt-1 text-danger">{{ payload.borrowing_summary.overdue }}</h4></div></div>
+    <div class="uems-kpi uems-kpi--danger">
+      <div class="min-w-0 flex-1">
+        <p class="uems-kpi__label">Overdue Count</p>
+        <p class="uems-kpi__value">{{ payload.borrowing_summary.overdue }}</p>
+      </div>
+      <span class="uems-kpi__icon" aria-hidden="true"><i class="lu-triangle-alert"></i></span>
     </div>
   </div>
 
@@ -84,37 +104,37 @@
   <div class="grid grid-cols-12 gap-x-6">
     <div class="xl:col-span-7 col-span-12">
       <div class="box">
-        <div class="box-header"><h4 class="box-title mb-0">Inventory by Category</h4></div>
+        <div class="box-header"><h4 class="box-title">Inventory by Category</h4></div>
         <div class="box-body"><div id="rep-cat-chart" style="min-height: 270px;"></div></div>
       </div>
     </div>
     <div class="xl:col-span-5 col-span-12">
       <div class="box">
-        <div class="box-header"><h4 class="box-title mb-0">Inventory by Condition</h4></div>
+        <div class="box-header"><h4 class="box-title">Inventory by Condition</h4></div>
         <div class="box-body"><div id="rep-cond-chart" style="min-height: 270px;"></div></div>
       </div>
     </div>
   </div>
 
-  <!-- Breakdown Tables -->
+  <!-- Breakdown tables -->
   <div class="grid grid-cols-12 gap-x-6">
     <div class="xl:col-span-6 col-span-12">
       <div class="box">
-        <div class="box-header"><h4 class="box-title mb-0">Inventory by Location</h4></div>
+        <div class="box-header"><h4 class="box-title">Inventory by Location</h4></div>
         <div class="box-body !p-0">
           <div class="table-responsive">
-            <table class="table whitespace-nowrap min-w-full">
-              <thead><tr class="border-b border-defaultborder"><th class="text-start">Location</th><th class="text-start">Building</th><th class="text-end">Items</th><th class="text-end">Available Units</th></tr></thead>
+            <table class="table whitespace-nowrap">
+              <thead><tr><th class="text-start">Location</th><th class="text-start">Building</th><th class="text-end">Items</th><th class="text-end">Available Units</th></tr></thead>
               <tbody>
                 {% for row in payload.inventory_summary.by_location %}
-                  <tr class="border-b border-defaultborder">
-                    <td class="font-medium">{{ row.location__name }}</td>
-                    <td class="text-xs text-textmuted">{{ row.location__building|default:"—" }}</td>
+                  <tr>
+                    <td class="font-medium uems-wrap">{{ row.location__name }}</td>
+                    <td class="text-textmuted">{{ row.location__building|default:"—" }}</td>
                     <td class="text-end">{{ row.item_count }}</td>
                     <td class="text-end font-semibold">{{ row.available_units|default:0 }}/{{ row.total_units|default:0 }}</td>
                   </tr>
                 {% empty %}
-                  <tr><td colspan="4" class="text-center py-4 text-xs text-textmuted">No location records.</td></tr>
+                  <tr><td colspan="4" class="text-center">No location records.</td></tr>
                 {% endfor %}
               </tbody>
             </table>
@@ -125,21 +145,21 @@
 
     <div class="xl:col-span-6 col-span-12">
       <div class="box">
-        <div class="box-header"><h4 class="box-title mb-0">Frequently Borrowed Equipment</h4></div>
+        <div class="box-header"><h4 class="box-title">Frequently Borrowed Equipment</h4></div>
         <div class="box-body !p-0">
           <div class="table-responsive">
-            <table class="table whitespace-nowrap min-w-full">
-              <thead><tr class="border-b border-defaultborder"><th class="text-start">Asset</th><th class="text-start">Category</th><th class="text-end">Transactions</th><th class="text-end">Units</th></tr></thead>
+            <table class="table whitespace-nowrap">
+              <thead><tr><th class="text-start">Asset</th><th class="text-start">Category</th><th class="text-end">Transactions</th><th class="text-end">Units</th></tr></thead>
               <tbody>
                 {% for row in payload.frequently_borrowed %}
-                  <tr class="border-b border-defaultborder">
-                    <td><div class="font-medium">{{ row.equipment__name }}</div><div class="text-[11px] text-textmuted">{{ row.equipment__asset_code }}</div></td>
-                    <td class="text-xs">{{ row.equipment__category__name }}</td>
+                  <tr>
+                    <td class="uems-wrap"><div class="font-medium">{{ row.equipment__name }}</div><div class="text-xs text-textmuted">{{ row.equipment__asset_code }}</div></td>
+                    <td>{{ row.equipment__category__name }}</td>
                     <td class="text-end font-semibold">{{ row.borrow_count }}</td>
                     <td class="text-end">{{ row.total_units_borrowed|default:0 }}</td>
                   </tr>
                 {% empty %}
-                  <tr><td colspan="4" class="text-center py-4 text-xs text-textmuted">No borrowing history for selected filters.</td></tr>
+                  <tr><td colspan="4" class="text-center">No borrowing history for selected filters.</td></tr>
                 {% endfor %}
               </tbody>
             </table>
@@ -149,26 +169,26 @@
     </div>
   </div>
 
-  <!-- Borrowing Activity by Borrower -->
+  <!-- Borrowing activity by borrower -->
   <div class="box">
-    <div class="box-header"><h4 class="box-title mb-0">Borrowing Activity by Borrower</h4></div>
+    <div class="box-header"><h4 class="box-title">Borrowing Activity by Borrower</h4></div>
     <div class="box-body !p-0">
       <div class="table-responsive">
-        <table class="table whitespace-nowrap min-w-full">
-          <thead><tr class="border-b border-defaultborder"><th class="text-start">Borrower</th><th class="text-start">University ID</th><th class="text-start">Department</th><th class="text-end">Total</th><th class="text-end">Active</th><th class="text-end">Overdue</th><th class="text-end">Returned</th></tr></thead>
+        <table class="table whitespace-nowrap">
+          <thead><tr><th class="text-start">Borrower</th><th class="text-start">University ID</th><th class="text-start">Department</th><th class="text-end">Total</th><th class="text-end">Active</th><th class="text-end">Overdue</th><th class="text-end">Returned</th></tr></thead>
           <tbody>
             {% for row in payload.borrowing_by_borrower %}
-              <tr class="border-b border-defaultborder">
-                <td class="font-medium">{{ row.borrower__first_name }} {{ row.borrower__last_name }} ({{ row.borrower__username }})</td>
-                <td class="text-xs">{{ row.borrower__university_id|default:"—" }}</td>
-                <td class="text-xs">{{ row.borrower__department|default:"—" }}</td>
+              <tr>
+                <td class="font-medium uems-wrap">{{ row.borrower__first_name }} {{ row.borrower__last_name }} ({{ row.borrower__username }})</td>
+                <td>{{ row.borrower__university_id|default:"—" }}</td>
+                <td class="uems-wrap">{{ row.borrower__department|default:"—" }}</td>
                 <td class="text-end font-semibold">{{ row.total_borrowings }}</td>
                 <td class="text-end">{{ row.active_count }}</td>
-                <td class="text-end text-danger">{{ row.overdue_count }}</td>
-                <td class="text-end text-success">{{ row.returned_count }}</td>
+                <td class="text-end {% if row.overdue_count %}text-danger font-semibold{% endif %}">{{ row.overdue_count }}</td>
+                <td class="text-end">{{ row.returned_count }}</td>
               </tr>
             {% empty %}
-              <tr><td colspan="7" class="text-center py-6 text-xs text-textmuted">No borrower activity for selected filters.</td></tr>
+              <tr><td colspan="7" class="text-center">No borrower activity for selected filters.</td></tr>
             {% endfor %}
           </tbody>
         </table>
@@ -181,20 +201,37 @@
   <script>
     (function () {
       if (typeof ApexCharts === "undefined") return;
+      const font = "Plus Jakarta Sans, system-ui, sans-serif";
+      const dark = document.documentElement.classList.contains("dark");
+      const muted = dark ? "#BCB5C2" : "#6B6670";
+      const gridLine = dark ? "#373040" : "#F0E4E9";
+      const sliceGap = dark ? "#241F2B" : "#FFFFFF";
       const catData = {{ cat_chart_json|safe }};
       const condData = {{ cond_chart_json|safe }};
+      const condColor = { EXCELLENT: "#3FA66B", GOOD: "#8BCB9F", FAIR: "#F2A93B", POOR: "#E58A4B", DAMAGED: "#D9534F" };
+      const fallback = ["#3FA66B", "#8BCB9F", "#F2A93B", "#E58A4B", "#D9534F"];
+      const condColors = condData.labels.map(function (l, i) {
+        return condColor[String(l).toUpperCase().replace(/\s+/g, "_")] || fallback[i % fallback.length];
+      });
       new ApexCharts(document.querySelector("#rep-cat-chart"), {
-        chart: { type: "bar", height: 270, toolbar: { show: false } },
+        chart: { type: "bar", height: 270, toolbar: { show: false }, fontFamily: font },
         series: [{ name: "Equipment Count", data: catData.series }],
-        xaxis: { categories: catData.labels },
-        colors: ["#0162e8"]
+        xaxis: { categories: catData.labels, labels: { style: { colors: muted } } },
+        yaxis: { labels: { style: { colors: muted } } },
+        plotOptions: { bar: { borderRadius: 6, columnWidth: "42%" } },
+        dataLabels: { enabled: false },
+        grid: { borderColor: gridLine, strokeDashArray: 4 },
+        colors: ["#E88EAD"]
       }).render();
       new ApexCharts(document.querySelector("#rep-cond-chart"), {
-        chart: { type: "pie", height: 270 },
+        chart: { type: "donut", height: 270, fontFamily: font },
         labels: condData.labels,
         series: condData.series,
-        colors: ["#22c03c", "#0162e8", "#fbbc0b", "#ee335e", "#673ab7"],
-        legend: { position: "bottom" }
+        colors: condColors,
+        stroke: { width: 2, colors: [sliceGap] },
+        dataLabels: { enabled: false },
+        plotOptions: { pie: { donut: { size: "68%" } } },
+        legend: { position: "bottom", labels: { colors: muted } }
       }).render();
     })();
   </script>

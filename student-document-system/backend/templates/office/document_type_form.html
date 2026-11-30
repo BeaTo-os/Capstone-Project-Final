@@ -1,13 +1,33 @@
 {% extends "office/base.html" %}
-{% block title %}Document type{% endblock %}
+{% block title %}{% if form.instance.pk %}Edit document type{% else %}Add document type{% endif %}{% endblock %}
 {% block content %}
-<div class="my-6"><h4 class="mb-0 font-medium">Document type</h4></div>
-<div class="box"><div class="box-body">
-  <form method="post">{% csrf_token %}
-    {% for field in form %}
-    <div class="mb-3"><label class="form-label">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="text-danger">{{ field.errors.0 }}</div>{% endif %}</div>
-    {% endfor %}
-    <button class="ti-btn ti-btn-primary-full">Save</button>
-  </form>
-</div></div>
+<div class="my-6">
+  <h4 class="mb-0 font-medium">{% if form.instance.pk %}Edit document type{% else %}Add document type{% endif %}</h4>
+  <p class="text-textmuted mb-0 text-sm">
+    {% if form.instance.pk %}
+    Update document details below. Requirements are managed in the view list with Add / Edit modals.
+    {% else %}
+    Save the document type first, then add requirements from its detail page.
+    {% endif %}
+  </p>
+</div>
+
+<div class="box mb-6">
+  <div class="box-header"><div class="box-title">Document type</div></div>
+  <div class="box-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% include "office/includes/form_fields.html" %}
+      <div class="office-form-actions">
+        <button class="ti-btn ti-btn-primary-full !mb-0" type="submit">Save</button>
+        <a class="ti-btn ti-btn-light !mb-0" href="{% if form.instance.pk %}{% url 'office:document-type-detail' form.instance.pk %}{% else %}{% url 'office:document-types' %}{% endif %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if form.instance.pk %}
+{% url 'office:document-type-edit' form.instance.pk as next_url %}
+{% include "office/includes/requirements_panel.html" with document_type=form.instance requirements=requirements requirement_form=requirement_form next_url=next_url %}
+{% endif %}
 {% endblock %}

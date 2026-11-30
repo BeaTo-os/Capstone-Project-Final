@@ -1,26 +1,142 @@
 {% extends "office/base.html" %}
-{% block title %}Document Types{% endblock %}
+{% block title %}Document Catalog{% endblock %}
 {% block content %}
-<div class="my-6 flex justify-between">
-  <h4 class="mb-0 font-medium">Document types</h4>
-  {% if request.user.is_administrator %}<a class="ti-btn ti-btn-primary-full" href="{% url 'office:document-type-create' %}">Add type</a>{% endif %}
+<div class="my-6 flex flex-wrap justify-between items-center gap-3">
+  <div>
+    <h4 class="mb-0 font-medium">Document Catalog</h4>
+    <p class="text-textmuted mb-0 text-sm">Manage document types and their upload requirements in one place.</p>
+  </div>
+  {% if request.user.is_administrator %}
+  <button type="button" class="ti-btn ti-btn-primary-full !mb-0" id="doctype-open-create" data-create-url="{% url 'office:document-type-create' %}">Add Document Type</button>
+  {% endif %}
 </div>
 <div class="box">
-  <div class="box-body !p-0">
-    <table class="table min-w-full">
-      <thead><tr class="border-b"><th class="text-start">Name</th><th class="text-start">Code</th><th class="text-start">Days</th><th class="text-start">Active</th><th></th></tr></thead>
-      <tbody>
-        {% for item in document_types %}
-        <tr class="border-b">
-          <td>{{ item.name }}</td>
-          <td>{{ item.code }}</td>
-          <td>{{ item.processing_days }}</td>
-          <td>{% if item.is_active %}Yes{% else %}No{% endif %}</td>
-          <td>{% if request.user.is_administrator %}<a class="text-primary" href="{% url 'office:document-type-edit' item.pk %}">Edit</a>{% endif %}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+  <div class="box-header">
+    <div class="box-title">Catalog</div>
   </div>
+  <div class="box-body !p-0">
+    <div class="table-responsive">
+      <table class="table min-w-full">
+        <thead>
+          <tr class="border-b">
+            <th class="text-start">Document name</th>
+            <th class="text-start">Abbreviation</th>
+            <th class="text-start">Requirements</th>
+            <th class="text-start">Availability</th>
+            <th class="text-start">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in document_types %}
+          <tr class="border-b align-top">
+            <td class="font-semibold">{{ item.name }}</td>
+            <td>{{ item.code }}</td>
+            <td>
+              <div class="catalog-req-badges">
+                {% for req in item.requirements.all %}
+                <span class="badge {% if req.is_mandatory %}bg-outline-primary{% else %}bg-outline-secondary{% endif %}">
+                  {{ req.name }}{% if req.is_mandatory %} (Required){% else %} (Optional){% endif %}
+                </span>
+                {% empty %}
+                <span class="text-textmuted text-sm">No requirements yet</span>
+                {% endfor %}
+              </div>
+            </td>
+            <td>
+              {% if item.is_active %}
+              <span class="badge bg-outline-success">Available</span>
+              {% else %}
+              <span class="badge bg-outline-secondary">Unavailable</span>
+              {% endif %}
+            </td>
+            <td class="whitespace-nowrap">
+              <div class="flex flex-wrap gap-2">
+                <button type="button" class="text-primary bg-transparent border-0 p-0" data-view-open="view-doctype-{{ item.pk }}" data-view-title="{{ item.name }}">View</button>
+                <template id="view-doctype-{{ item.pk }}">
+                  <div class="office-form-grid">
+                    <div class="mb-3">
+                      <div class="text-textmuted text-xs uppercase tracking-wide mb-1">Abbreviation</div>
+                      <div class="font-semibold">{{ item.code }}</div>
+                    </div>
+                    <div class="mb-3">
+                      <div class="text-textmuted text-xs uppercase tracking-wide mb-1">Availability</div>
+                      <div>{% if item.is_active %}<span class="badge bg-outline-success">Available</span>{% else %}<span class="badge bg-outline-secondary">Unavailable</span>{% endif %}</div>
+                    </div>
+                    <div class="office-form-field-full mb-3">
+                      <div class="text-textmuted text-xs uppercase tracking-wide mb-1">Description</div>
+                      <div>{{ item.description }}</div>
+                    </div>
+                    <div class="office-form-field-full mb-3">
+                      <div class="text-textmuted text-xs uppercase tracking-wide mb-1">Guidelines</div>
+                      <div>{{ item.guidelines }}</div>
+                    </div>
+                    <div class="mb-3">
+                      <div class="text-textmuted text-xs uppercase tracking-wide mb-1">Existing requests</div>
+                      <div>{{ item.request_count }}</div>
+                    </div>
+                  </div>
+                  <div class="box mb-0">
+                    <div class="box-header"><div class="box-title">Document requirements</div></div>
+                    <div class="box-body !p-0">
+                      <div class="table-responsive">
+                        <table class="table min-w-full">
+                          <thead>
+                            <tr class="border-b">
+                              <th class="text-start">Requirement</th>
+                              <th class="text-start">Instructions</th>
+                              <th class="text-start">Required</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {% for req in item.requirements.all %}
+                            <tr class="border-b">
+                              <td class="font-semibold">{{ req.name }}</td>
+                              <td>{{ req.description|default:"—" }}</td>
+                              <td>{% if req.is_mandatory %}<span class="badge bg-outline-primary">Required</span>{% else %}<span class="badge bg-outline-secondary">Optional</span>{% endif %}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="3" class="p-4 text-textmuted">No requirements yet.</td></tr>
+                            {% endfor %}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                </template>
+                {% if request.user.is_administrator %}
+                <button
+                  type="button"
+                  class="text-primary bg-transparent border-0 p-0"
+                  data-doctype-edit
+                  data-edit-url="{% url 'office:document-type-edit' item.pk %}"
+                  data-next="list"
+                  data-add-url="{% url 'office:requirement-add' item.pk %}"
+                  data-return-url="{% url 'office:document-types' %}"
+                  data-reqs-id="doctype-reqs-{{ item.pk }}"
+                  data-name="{{ item.name }}"
+                  data-code="{{ item.code }}"
+                  data-description="{{ item.description }}"
+                  data-guidelines="{{ item.guidelines }}"
+                  data-active="{% if item.is_active %}1{% else %}0{% endif %}"
+                >Edit</button>
+                <script type="application/json" id="doctype-reqs-{{ item.pk }}">[{% for req in item.requirements.all %}{"id":{{ req.pk }},"name":"{{ req.name|escapejs }}","description":"{{ req.description|escapejs }}","mandatory":{% if req.is_mandatory %}true{% else %}false{% endif %},"editUrl":"{% url 'office:requirement-edit' req.pk %}","deleteUrl":"{% url 'office:requirement-delete' req.pk %}"}{% if not forloop.last %},{% endif %}{% endfor %}]</script>
+                <form method="post" action="{% url 'office:document-type-delete' item.pk %}" data-swal-title="Delete document type" data-swal="If this type already has requests, it will be marked unavailable instead of removed." data-swal-confirm="Delete">
+                  {% csrf_token %}
+                  <button type="submit" class="text-danger bg-transparent border-0 p-0">Delete</button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="p-4 text-textmuted">No document types found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "office/includes/pagination.html" %}
 </div>
+{% include "office/includes/document_type_edit_modal.html" with with_requirements=True %}
+{% include "office/includes/record_view_modal.html" %}
 {% endblock %}

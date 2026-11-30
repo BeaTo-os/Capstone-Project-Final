@@ -1,35 +1,61 @@
 {% extends "base.html" %}
+{% load uems_tags %}
 
 {% block title %}{% if is_create %}Create User Account{% else %}Edit {{ target_user.display_name }}{% endif %}{% endblock %}
 
 {% block content %}
-  <div class="md:flex block items-center justify-between my-6 page-header-breadcrumb">
+  <div class="page-header-breadcrumb">
     <div>
-      <h4 class="mb-0 font-semibold text-lg">{% if is_create %}Create User Account{% else %}Edit User: {{ target_user.display_name }}{% endif %}</h4>
+      <h4>{% if is_create %}Create User Account{% else %}Edit User: {{ target_user.display_name }}{% endif %}</h4>
+      <p class="text-textmuted">{% if is_create %}Fill in the details below to register a new account.{% else %}Update account details, role and access.{% endif %}</p>
     </div>
-    <a href="{% url 'web:borrowers_list' %}" class="ti-btn ti-btn-light text-xs">Back to Users</a>
+    <div>
+      <a href="{% url 'web:borrowers_list' %}" class="ti-btn ti-btn-light"><i class="lu-arrow-left" aria-hidden="true"></i> Back to Users</a>
+    </div>
   </div>
 
-  <div class="box max-w-3xl">
+  <div class="box uems-form-box">
     <div class="box-body">
-      <form method="post" class="grid grid-cols-12 gap-4">
+      <form method="post" class="uems-form-stack" novalidate>
         {% csrf_token %}
-        {% for field in form %}
-          <div class="{% if field.name == 'assigned_locations' %}col-span-12{% else %}md:col-span-6 col-span-12{% endif %}">
-            {% if field.name == "is_active" %}
-              <div class="flex items-center gap-2 pt-4">
-                {{ field }}
-                <label for="{{ field.id_for_label }}" class="form-label mb-0 text-xs font-medium">{{ field.label }}</label>
-              </div>
-            {% else %}
-              <label for="{{ field.id_for_label }}" class="form-label text-xs font-medium">{{ field.label }}</label>
-              {{ field }}
-              {% if field.help_text %}<p class="text-[11px] text-textmuted mt-1">{{ field.help_text }}</p>{% endif %}
-            {% endif %}
-            {% if field.errors %}<p class="text-xs text-danger mt-1">{{ field.errors|join:", " }}</p>{% endif %}
+        {% form_errors form %}
+
+        <section class="uems-section" aria-labelledby="sec-account">
+          <h5 class="uems-section__title" id="sec-account">Account</h5>
+          <p class="uems-section__hint">Sign-in credentials and role.</p>
+          <div class="uems-form-grid">
+            {% form_field form.username %}
+            {% form_field form.password %}
+            {% form_field form.role %}
+            {% form_field form.is_active %}
           </div>
-        {% endfor %}
-        <div class="col-span-12 flex justify-end gap-2 pt-3 border-t border-defaultborder">
+        </section>
+
+        <section class="uems-section" aria-labelledby="sec-person">
+          <h5 class="uems-section__title" id="sec-person">Personal details</h5>
+          <div class="uems-form-grid">
+            {% form_field form.first_name %}
+            {% form_field form.last_name %}
+            <div class="uems-span-2">{% form_field form.email %}</div>
+          </div>
+        </section>
+
+        <section class="uems-section" aria-labelledby="sec-univ">
+          <h5 class="uems-section__title" id="sec-univ">University information</h5>
+          <div class="uems-form-grid">
+            {% form_field form.university_id %}
+            {% form_field form.department %}
+            {% form_field form.phone_number %}
+          </div>
+        </section>
+
+        <section class="uems-section" aria-labelledby="sec-access">
+          <h5 class="uems-section__title" id="sec-access">Location access</h5>
+          <p class="uems-section__hint">Hold Ctrl (or Cmd) to select more than one location.</p>
+          {% form_field form.assigned_locations %}
+        </section>
+
+        <div class="uems-form-actions">
           <a href="{% url 'web:borrowers_list' %}" class="ti-btn ti-btn-light">Cancel</a>
           <button type="submit" class="ti-btn ti-btn-primary-full">{% if is_create %}Create Account{% else %}Save Changes{% endif %}</button>
         </div>

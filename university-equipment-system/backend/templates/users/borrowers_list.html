@@ -3,47 +3,58 @@
 {% block title %}Borrowers{% endblock %}
 
 {% block content %}
-  <div class="md:flex block items-center justify-between my-6 page-header-breadcrumb">
+  <div class="page-header-breadcrumb">
     <div>
-      <h4 class="mb-0 font-semibold text-lg">Registered Borrowers</h4>
-      <p class="mt-0.5 mb-0 text-textmuted text-xs">Students, faculty, and researchers authorized to reserve and borrow equipment.</p>
+      <h4>Registered Borrowers</h4>
+      <p class="text-textmuted">Students, faculty, and researchers authorized to reserve and borrow equipment.</p>
     </div>
     {% if request.user.is_administrator %}
-      <a href="{% url 'web:user_create' %}?role=BORROWER" class="ti-btn ti-btn-primary-full !py-1.5 !px-3 text-xs">
-        <i class="fe fe-user-plus me-1"></i> Add Borrower
-      </a>
+      <div>
+        <a href="{% url 'web:user_create' %}?role=BORROWER" class="ti-btn ti-btn-primary-full">
+          <i class="lu-user-plus" aria-hidden="true"></i> Add Borrower
+        </a>
+      </div>
     {% endif %}
   </div>
 
-  <div class="box">
+  <div class="box uems-filters">
     <div class="box-body">
-      <form method="get" class="grid grid-cols-12 gap-3 items-end">
-        <div class="md:col-span-6 col-span-12">
-          <label class="form-label text-xs font-medium">Search</label>
-          <input type="text" name="q" value="{{ filters.q }}" class="form-control" placeholder="Name, username, university ID, department...">
+      <form method="get" class="uems-filter-form" role="search" aria-label="Filter borrowers">
+        <div class="uems-field uems-field--search">
+          <label for="filter-q" class="form-label">Search</label>
+          <div class="uems-input-icon">
+            <i class="lu-search" aria-hidden="true"></i>
+            <input type="search" id="filter-q" name="q" value="{{ filters.q }}" class="form-control" placeholder="Name, username, university ID, department…">
+          </div>
         </div>
-        <div class="md:col-span-4 col-span-8">
-          <label class="form-label text-xs font-medium">Status</label>
-          <select name="active" class="form-select">
+        <div class="uems-field">
+          <label for="filter-active" class="form-label">Status</label>
+          <select id="filter-active" name="active" class="form-select">
             <option value="all" {% if filters.active == "all" %}selected{% endif %}>All Accounts</option>
             <option value="active" {% if filters.active == "active" %}selected{% endif %}>Active Only</option>
             <option value="inactive" {% if filters.active == "inactive" %}selected{% endif %}>Inactive Only</option>
           </select>
         </div>
-        <div class="md:col-span-2 col-span-4 flex gap-1">
-          <button type="submit" class="ti-btn ti-btn-primary-full w-full text-xs">Filter</button>
-          <a href="{% url 'web:borrowers_list' %}" class="ti-btn ti-btn-light text-xs"><i class="fe fe-x"></i></a>
+        <div class="uems-filter-actions">
+          <button type="submit" class="ti-btn ti-btn-primary-full">Apply</button>
+          <a href="{% url 'web:borrowers_list' %}" class="ti-btn ti-btn-light" title="Clear filters" aria-label="Clear filters"><i class="lu-x" aria-hidden="true"></i></a>
         </div>
       </form>
     </div>
   </div>
 
   <div class="box">
+    <div class="box-header">
+      <h4 class="box-title">
+        Borrowers
+        <span class="text-textmuted font-normal">· {{ page_obj.paginator.count }} result{{ page_obj.paginator.count|pluralize }}</span>
+      </h4>
+    </div>
     <div class="box-body !p-0">
       <div class="table-responsive">
-        <table class="table whitespace-nowrap min-w-full">
+        <table class="table whitespace-nowrap">
           <thead>
-            <tr class="border-b border-defaultborder">
+            <tr>
               <th class="text-start">Borrower</th>
               <th class="text-start">University ID</th>
               <th class="text-start">Department</th>
@@ -55,21 +66,18 @@
           </thead>
           <tbody>
             {% for u in page_obj %}
-              <tr class="border-b border-defaultborder">
-                <td>
+              <tr>
+                <td class="uems-wrap">
                   <a href="{% url 'web:user_detail' u.pk %}" class="font-semibold text-primary">{{ u.display_name }}</a>
-                  <div class="text-[11px] text-textmuted">@{{ u.username }} · {{ u.email }}</div>
+                  <div class="text-xs text-textmuted">@{{ u.username }} · {{ u.email }}</div>
                 </td>
-                <td class="text-xs">{{ u.university_id|default:"—" }}</td>
-                <td class="text-xs">{{ u.department|default:"—" }}</td>
-                <td class="text-xs">{{ u.reservation_count }}</td>
-                <td class="text-xs">{{ u.active_borrowing_count }}</td>
-                <td>
-                  {% if u.is_active %}<span class="badge bg-success/10 text-success">Active</span>
-                  {% else %}<span class="badge bg-danger/10 text-danger">Inactive</span>{% endif %}
-                </td>
+                <td>{{ u.university_id|default:"—" }}</td>
+                <td class="uems-wrap">{{ u.department|default:"—" }}</td>
+                <td>{{ u.reservation_count }}</td>
+                <td>{{ u.active_borrowing_count }}</td>
+                <td>{% include "partials/active_badge.html" with active=u.is_active %}</td>
                 <td class="text-end">
-                  <div class="inline-flex gap-1">
+                  <div class="uems-actions">
                     <a href="{% url 'web:user_detail' u.pk %}" class="ti-btn ti-btn-sm ti-btn-light">Profile</a>
                     {% if request.user.is_administrator %}
                       <a href="{% url 'web:user_edit' u.pk %}" class="ti-btn ti-btn-sm ti-btn-light">Edit</a>
@@ -84,7 +92,7 @@
                 </td>
               </tr>
             {% empty %}
-              <tr><td colspan="7" class="text-center py-8 text-xs text-textmuted">No borrowers found.</td></tr>
+              <tr><td colspan="7" class="text-center">No borrowers found.</td></tr>
             {% endfor %}
           </tbody>
         </table>

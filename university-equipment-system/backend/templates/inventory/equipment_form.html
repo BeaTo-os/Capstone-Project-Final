@@ -1,33 +1,62 @@
 {% extends "base.html" %}
+{% load uems_tags %}
 
 {% block title %}{% if is_create %}Add Equipment{% else %}Edit {{ equipment.asset_code }}{% endif %}{% endblock %}
 
 {% block content %}
-  <div class="md:flex block items-center justify-between my-6 page-header-breadcrumb">
+  <div class="page-header-breadcrumb">
     <div>
-      <h4 class="mb-0 text-defaulttextcolor font-semibold text-lg">
-        {% if is_create %}Register New Equipment{% else %}Edit Equipment — {{ equipment.asset_code }}{% endif %}
-      </h4>
-      <p class="mt-0.5 mb-0 text-textmuted text-xs">All required inventory fields and automatic QR label generation</p>
+      <h4>{% if is_create %}Register New Equipment{% else %}Edit Equipment — {{ equipment.asset_code }}{% endif %}</h4>
+      <p class="text-textmuted">All required inventory fields and automatic QR label generation</p>
     </div>
-    <a href="{% url 'web:equipment_list' %}" class="ti-btn ti-btn-light !py-1.5 !px-3 text-xs">Back to Inventory</a>
+    <div>
+      <a href="{% url 'web:equipment_list' %}" class="ti-btn ti-btn-light"><i class="lu-arrow-left" aria-hidden="true"></i> Back to Inventory</a>
+    </div>
   </div>
 
   <div class="box">
     <div class="box-body">
-      <form method="post" enctype="multipart/form-data" class="grid grid-cols-12 gap-4">
+      <form method="post" enctype="multipart/form-data" novalidate>
         {% csrf_token %}
-        {% for field in form %}
-          <div class="{% if field.name == 'description' %}col-span-12{% else %}md:col-span-6 col-span-12{% endif %}">
-            <label for="{{ field.id_for_label }}" class="form-label text-xs font-medium">
-              {{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}
-            </label>
-            {{ field }}
-            {% if field.help_text %}<p class="text-[11px] text-textmuted mt-1">{{ field.help_text }}</p>{% endif %}
-            {% if field.errors %}<p class="text-xs text-danger mt-1">{{ field.errors|join:", " }}</p>{% endif %}
+        {% form_errors form %}
+
+        <section class="uems-section" aria-labelledby="sec-basic">
+          <h5 class="uems-section__title" id="sec-basic">Basic information</h5>
+          <p class="uems-section__hint">What the item is and how it is identified.</p>
+          <div class="uems-form-grid">
+            {% form_field form.name %}
+            {% form_field form.asset_code %}
+            {% form_field form.serial_number %}
+            {% form_field form.category %}
+            {% form_field form.brand %}
+            {% form_field form.model %}
+            <div class="uems-span-2">{% form_field form.description %}</div>
           </div>
-        {% endfor %}
-        <div class="col-span-12 flex justify-end gap-2 pt-3 border-t border-defaultborder">
+        </section>
+
+        <section class="uems-section" aria-labelledby="sec-stock">
+          <h5 class="uems-section__title" id="sec-stock">Location &amp; stock</h5>
+          <p class="uems-section__hint">Where it is kept, how many units exist and their current condition.</p>
+          <div class="uems-form-grid">
+            {% form_field form.location %}
+            {% form_field form.laboratory_or_office %}
+            {% form_field form.total_quantity %}
+            {% form_field form.condition %}
+          </div>
+        </section>
+
+        <section class="uems-section" aria-labelledby="sec-custody">
+          <h5 class="uems-section__title" id="sec-custody">Acquisition &amp; custody</h5>
+          <p class="uems-section__hint">Optional purchase details, responsible custodian and a photo.</p>
+          <div class="uems-form-grid">
+            {% form_field form.acquisition_date %}
+            {% form_field form.acquisition_cost %}
+            {% form_field form.assigned_custodian %}
+            {% form_field form.image %}
+          </div>
+        </section>
+
+        <div class="uems-form-actions">
           <a href="{% url 'web:equipment_list' %}" class="ti-btn ti-btn-light">Cancel</a>
           <button type="submit" class="ti-btn ti-btn-primary-full">
             {% if is_create %}Register Equipment &amp; Generate QR{% else %}Save Changes{% endif %}

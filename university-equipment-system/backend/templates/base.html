@@ -5,7 +5,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}Dashboard{% endblock %} | University Equipment Management</title>
+  <meta name="theme-color" content="#E88EAD">
   <link rel="shortcut icon" href="{% static 'valex/images/brand-logos/favicon.ico' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="{% static 'vendor/lucide/lucide.css' %}">
   <script src="{% static 'valex/js/main.js' %}"></script>
   <link rel="stylesheet" href="{% static 'valex/css/style.css' %}">
   <link rel="stylesheet" href="{% static 'valex/libs/simplebar/simplebar.min.css' %}">
@@ -15,6 +20,7 @@
   {% block extra_css %}{% endblock %}
 </head>
 <body>
+  <a href="#main-content" class="uems-skip-link">Skip to main content</a>
   <div id="loader">
     <img src="{% static 'valex/images/media/loader.svg' %}" alt="Loading">
   </div>
@@ -24,18 +30,18 @@
     {% include "partials/sidebar.html" %}
 
     <div class="content">
-      <div class="main-content">
+      <main class="main-content" id="main-content" tabindex="-1">
         {% include "partials/alerts.html" %}
         {% block breadcrumbs %}{% endblock %}
         {% block content %}{% endblock %}
-      </div>
+      </main>
     </div>
 
     {% include "partials/footer.html" %}
   </div>
 
-  <div class="scrollToTop">
-    <span class="arrow"><i class="ri-arrow-up-s-fill text-xl"></i></span>
+  <div class="scrollToTop" aria-hidden="true">
+    <span class="arrow"><i class="lu-chevron-up text-xl"></i></span>
   </div>
   <div id="responsive-overlay"></div>
 
@@ -50,6 +56,10 @@
   <script src="{% static 'valex/js/custom.js' %}"></script>
   <script>
     (function () {
+      document.querySelectorAll(".side-menu__item.active").forEach(function (link) {
+        link.setAttribute("aria-current", "page");
+      });
+
       document.querySelectorAll("form[data-confirm]").forEach(function (form) {
         form.addEventListener("submit", function (event) {
           if (form.dataset.confirmed === "1" || typeof Swal === "undefined") return;
@@ -57,15 +67,21 @@
           var message = form.getAttribute("data-confirm") || "Are you sure you want to proceed?";
           var title = form.getAttribute("data-confirm-title") || "Confirm Action";
           var confirmLabel = form.getAttribute("data-confirm-button") || "Confirm";
+          var destructive = form.hasAttribute("data-confirm-danger") || /sign out|reject|cancel|delete|deactivate/i.test(confirmLabel);
           Swal.fire({
             title: title,
             text: message,
-            icon: "warning",
+            icon: destructive ? "warning" : "question",
             showCancelButton: true,
+            reverseButtons: true,
+            focusCancel: destructive,
             confirmButtonText: confirmLabel,
             cancelButtonText: "Cancel",
-            confirmButtonColor: "#0162e8",
-            cancelButtonColor: "#64748b"
+            buttonsStyling: false,
+            customClass: {
+              confirmButton: "uems-swal-confirm" + (destructive ? " uems-swal-confirm--danger" : ""),
+              cancelButton: "uems-swal-cancel"
+            }
           }).then(function (result) {
             if (result.isConfirmed) {
               form.dataset.confirmed = "1";

@@ -7,7 +7,13 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.permissions import IsRecordsStaffOrAdmin, IsRequestOwnerOrStaff, IsStudent
+from accounts.permissions import (
+    IsAdministrator,
+    IsRecordsStaff,
+    IsRecordsStaffOrAdmin,
+    IsRequestOwnerOrStaff,
+    IsStudent,
+)
 
 from .filters import DocumentRequestFilter
 from .models import DocumentRequest, ReleaseRecord, RequestStatus
@@ -21,6 +27,7 @@ from .serializers import (
     ReportSummarySerializer,
     RequestAttachmentSerializer,
     RequestHistorySerializer,
+    ReturnForCorrectionSerializer,
     StatusUpdateSerializer,
     VerifySerializer,
 )
@@ -51,8 +58,11 @@ class DocumentRequestViewSet(viewsets.ModelViewSet):
         user = self.request.user
         if getattr(self, "swagger_fake_view", False) or not user.is_authenticated:
             return queryset.none()
-        if user.can_process_requests():
+        if user.is_administrator():
             return queryset
+        if user.is_records_staff():
+            # Records personnel only work on requests assigned to them.
+            return queryset.filter(assigned_to=user)
         return queryset.filter(student=user)
 
     def get_serializer_class(self):
@@ -65,8 +75,12 @@ class DocumentRequestViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action == "create":
             return [IsStudent()]
-        if self.action in {"verify", "update_status", "assign", "release"}:
-            return [IsRecordsStaffOrAdmin()]
+        if self.action == "assign":
+            return [IsAdministrator()]
+        if self.action in {"verify", "update_status", "release", "return_for_correction"}:
+            return [IsRecordsStaff()]
+        if self.action in {"resubmit", "attachments"}:
+            return [IsStudent(), IsRequestOwnerOrStaff()]
         return [IsAuthenticated(), IsRequestOwnerOrStaff()]
 
     def create(self, request, *args, **kwargs):
@@ -95,7 +109,7 @@ class DocumentRequestViewSet(viewsets.ModelViewSet):
         serializer = RequestHistorySerializer(document_request.history.all(), many=True)
         return Response(serializer.data)
 
-    @action(detail=True, methods=["post"], permission_classes=[IsRecordsStaffOrAdmin])
+    @action(detail=True, methods=["post"], permission_classes=[IsRecordsStaff])
     def verify(self, request, pk=None):
         document_request = self.get_object()
         serializer = VerifySerializer(data=request.data)
@@ -110,7 +124,7 @@ class DocumentRequestViewSet(viewsets.ModelViewSet):
             document_request.transition(
                 new_status=RequestStatus.FOR_PROCESSING,
                 user=request.user,
-                notes=serializer.validated_data.get("notes", "Requirements complete."),
+                notes=serializer.validated_data.get("notes") or "Requirements complete.",
             )
         else:
             document_request.transition(
@@ -120,7 +134,7 @@ class DocumentRequestViewSet(viewsets.ModelViewSet):
             )
         return Response(DocumentRequestDetailSerializer(document_request, context={"request": request}).data)
 
-    @action(detail=True, methods=["post"], permission_classes=[IsRecordsStaffOrAdmin], url_path="status")
+    @action(detail=True, methods=["post"], permission_classes=[IsRecordsStaff], url_path="status")
     def update_status(self, request, pk=None):
         document_request = self.get_object()
         serializer = StatusUpdateSerializer(data=request.data)
@@ -132,7 +146,7 @@ class DocumentRequestViewSet(viewsets.ModelViewSet):
         )
         return Response(DocumentRequestDetailSerializer(document_request, context={"request": request}).data)
 
-    @action(detail=True, methods=["post"], permission_classes=[IsRecordsStaffOrAdmin])
+    @action(detail=True, methods=["post"], permission_classes=[IsAdministrator])
     def assign(self, request, pk=None):
         document_request = self.get_object()
         serializer = AssignSerializer(data=request.data)
@@ -144,7 +158,29 @@ class DocumentRequestViewSet(viewsets.ModelViewSet):
         )
         return Response(DocumentRequestDetailSerializer(document_request, context={"request": request}).data)
 
-    @action(detail=True, methods=["post"], permission_classes=[IsRecordsStaffOrAdmin])
+    @action(detail=True, methods=["post"], permission_classes=[IsStudent])
+    def resubmit(self, request, pk=None):
+        document_request = self.get_object()
+        document_request.resubmit_corrections(user=request.user)
+        return Response(DocumentRequestDetailSerializer(document_request, context={"request": request}).data)
+
+    @action(
+        detail=True,
+        methods=["post"],
+        permission_classes=[IsRecordsStaff],
+        url_path="return-for-correction",
+    )
+    def return_for_correction(self, request, pk=None):
+        document_request = self.get_object()
+        serializer = ReturnForCorrectionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        document_request.return_for_correction(
+            user=request.user,
+            notes=serializer.validated_data["notes"],
+        )
+        return Response(DocumentRequestDetailSerializer(document_request, context={"request": request}).data)
+
+    @action(detail=True, methods=["post"], permission_classes=[IsRecordsStaff])
     def release(self, request, pk=None):
         document_request = self.get_object()
         serializer = ReleaseCreateSerializer(data=request.data)

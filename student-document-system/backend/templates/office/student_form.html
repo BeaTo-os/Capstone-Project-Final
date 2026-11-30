@@ -1,0 +1,17 @@
+{% extends "office/base.html" %}
+{% block title %}{% if form.instance.pk %}Edit student{% else %}Add student{% endif %}{% endblock %}
+{% block content %}
+<div class="my-6"><h4 class="mb-0 font-medium">{% if form.instance.pk %}Edit student{% else %}Add student{% endif %}</h4></div>
+<div class="box">
+  <div class="box-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% include "office/includes/form_fields.html" %}
+      <div class="office-form-actions">
+        <button class="ti-btn ti-btn-primary-full !mb-0" type="submit">Save</button>
+        <a class="ti-btn ti-btn-light !mb-0" href="{% if form.instance.pk %}{% url 'office:student-detail' form.instance.pk %}{% else %}{% url 'office:students' %}{% endif %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

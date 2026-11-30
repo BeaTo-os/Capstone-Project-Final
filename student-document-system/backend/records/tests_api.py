@@ -1,5 +1,8 @@
+import tempfile
+
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -13,6 +16,8 @@ User = get_user_model()
 
 class RequestAPITests(APITestCase):
     def setUp(self):
+        media_dir = self.enterContext(tempfile.TemporaryDirectory())
+        self.enterContext(override_settings(MEDIA_ROOT=media_dir))
         self.student = User.objects.create_user(
             username="api-student",
             password="StrongPass123",
@@ -34,6 +39,11 @@ class RequestAPITests(APITestCase):
         )
         self.staff.profile.employee_id = "EMP-200"
         self.staff.profile.save()
+        self.admin = User.objects.create_user(
+            username="api-admin",
+            password="StrongPass123",
+            role=User.Role.ADMIN,
+        )
         self.document_type = DocumentType.objects.create(
             code="cog",
             name="Certificate of Grades",
@@ -99,6 +109,14 @@ class RequestAPITests(APITestCase):
         self.assertEqual(upload.status_code, status.HTTP_201_CREATED)
         self.assertEqual(upload.data["original_name"], "school-id.pdf")
 
+        self._auth(self.admin)
+        assign = self.client.post(
+            f"/api/requests/{request_id}/assign/",
+            {"staff_id": self.staff.id, "notes": "Window 2"},
+            format="json",
+        )
+        self.assertEqual(assign.status_code, status.HTTP_200_OK)
+
         self._auth(self.staff)
         verify = self.client.post(
             f"/api/requests/{request_id}/verify/",
@@ -121,13 +139,6 @@ class RequestAPITests(APITestCase):
             format="json",
         )
         self.assertEqual(process.status_code, status.HTTP_200_OK)
-
-        assign = self.client.post(
-            f"/api/requests/{request_id}/assign/",
-            {"staff_id": self.staff.id, "notes": "Window 2"},
-            format="json",
-        )
-        self.assertEqual(assign.status_code, status.HTTP_200_OK)
 
         release = self.client.post(
             f"/api/requests/{request_id}/release/",
@@ -159,6 +170,12 @@ class RequestAPITests(APITestCase):
 
     def test_rejection_requires_notes(self):
         created = self._create_request()
+        self._auth(self.admin)
+        self.client.post(
+            f"/api/requests/{created.data['id']}/assign/",
+            {"staff_id": self.staff.id, "notes": "Triage"},
+            format="json",
+        )
         self._auth(self.staff)
         response = self.client.post(
             f"/api/requests/{created.data['id']}/verify/",
@@ -166,3 +183,118 @@ class RequestAPITests(APITestCase):
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_staff_cannot_assign_via_api(self):
+        created = self._create_request()
+        self._auth(self.staff)
+        response = self.client.post(
+            f"/api/requests/{created.data['id']}/assign/",
+            {"staff_id": self.staff.id, "notes": "Should fail"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_admin_can_view_but_cannot_verify_via_api(self):
+        created = self._create_request()
+        self._auth(self.admin)
+        detail = self.client.get(f"/api/requests/{created.data['id']}/")
+        self.assertEqual(detail.status_code, status.HTTP_200_OK)
+        self.assertEqual(detail.data["status"], RequestStatus.SUBMITTED)
+        verify = self.client.post(
+            f"/api/requests/{created.data['id']}/verify/",
+            {"decision": "accept", "notes": "Complete"},
+            format="json",
+        )
+        self.assertEqual(verify.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_staff_cannot_upload_student_attachment(self):
+        created = self._create_request()
+        self._auth(self.admin)
+        self.client.post(
+            f"/api/requests/{created.data['id']}/assign/",
+            {"staff_id": self.staff.id, "notes": "Route"},
+            format="json",
+        )
+        self._auth(self.staff)
+        upload = self.client.post(
+            f"/api/requests/{created.data['id']}/attachments/",
+            {
+                "requirement": self.requirement.id,
+                "file": SimpleUploadedFile("staff.pdf", b"%PDF-1.4 bad", content_type="application/pdf"),
+            },
+            format="multipart",
+        )
+        self.assertEqual(upload.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_staff_directory_excludes_administrators_and_assign_rejects_admin(self):
+        created = self._create_request()
+        self._auth(self.admin)
+        directory = self.client.get("/api/staff/")
+        self.assertEqual(directory.status_code, status.HTTP_200_OK)
+        usernames = [item["username"] for item in directory.data["results"]]
+        self.assertIn(self.staff.username, usernames)
+        self.assertNotIn(self.admin.username, usernames)
+
+        assign_admin = self.client.post(
+            f"/api/requests/{created.data['id']}/assign/",
+            {"staff_id": self.admin.id, "notes": "Invalid"},
+            format="json",
+        )
+        self.assertEqual(assign_admin.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_return_for_correction_and_resubmit_via_api(self):
+        created = self._create_request()
+        request_id = created.data["id"]
+        self.client.post(
+            f"/api/requests/{request_id}/attachments/",
+            {
+                "requirement": self.requirement.id,
+                "file": SimpleUploadedFile("blurry.pdf", b"%PDF-1.4 v1", content_type="application/pdf"),
+            },
+            format="multipart",
+        )
+        self._auth(self.admin)
+        self.client.post(
+            f"/api/requests/{request_id}/assign/",
+            {"staff_id": self.staff.id, "notes": "Check ID"},
+            format="json",
+        )
+        self._auth(self.staff)
+        self.client.post(
+            f"/api/requests/{request_id}/status/",
+            {"status": RequestStatus.UNDER_VERIFICATION, "notes": "Checking"},
+            format="json",
+        )
+        returned = self.client.post(
+            f"/api/requests/{request_id}/return-for-correction/",
+            {"notes": "Blurry ID, please re-upload."},
+            format="json",
+        )
+        self.assertEqual(returned.status_code, status.HTTP_200_OK)
+        self.assertEqual(returned.data["status"], RequestStatus.SUBMITTED)
+        self.assertTrue(returned.data["awaiting_student_correction"])
+
+        self._auth(self.student)
+        self.client.post(
+            f"/api/requests/{request_id}/attachments/",
+            {
+                "requirement": self.requirement.id,
+                "file": SimpleUploadedFile("clear.pdf", b"%PDF-1.4 v2", content_type="application/pdf"),
+            },
+            format="multipart",
+        )
+        resubmitted = self.client.post(f"/api/requests/{request_id}/resubmit/")
+        self.assertEqual(resubmitted.status_code, status.HTTP_200_OK)
+        self.assertEqual(resubmitted.data["status"], RequestStatus.UNDER_VERIFICATION)
+        self.assertFalse(resubmitted.data["awaiting_student_correction"])
+        self.assertEqual(resubmitted.data["attachments"][0]["original_name"], "clear.pdf")
+
+        self._auth(self.staff)
+        accepted = self.client.post(
+            f"/api/requests/{request_id}/verify/",
+            {"decision": "accept", "notes": ""},
+            format="json",
+        )
+        self.assertEqual(accepted.status_code, status.HTTP_200_OK)
+        self.assertEqual(accepted.data["status"], RequestStatus.FOR_PROCESSING)
+        self.assertEqual(accepted.data["review_notes"], "Requirements complete.")

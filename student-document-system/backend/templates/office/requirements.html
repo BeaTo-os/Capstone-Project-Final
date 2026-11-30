@@ -1,25 +1,57 @@
 {% extends "office/base.html" %}
 {% block title %}Requirements{% endblock %}
 {% block content %}
-<div class="my-6 flex justify-between">
+<div class="my-6 flex justify-between items-center">
   <h4 class="mb-0 font-medium">Document requirements</h4>
-  {% if request.user.is_administrator %}<a class="ti-btn ti-btn-primary-full" href="{% url 'office:requirement-create' %}">Add requirement</a>{% endif %}
+  {% if request.user.is_administrator %}<a class="ti-btn ti-btn-primary-full !mb-0" href="{% url 'office:requirement-create' %}">Add Requirement</a>{% endif %}
 </div>
 <div class="box">
-  <div class="box-body !p-0">
-    <table class="table min-w-full">
-      <thead><tr class="border-b"><th class="text-start">Document</th><th class="text-start">Requirement</th><th class="text-start">Mandatory</th><th></th></tr></thead>
-      <tbody>
-        {% for item in requirements %}
-        <tr class="border-b">
-          <td>{{ item.document_type.name }}</td>
-          <td>{{ item.name }}</td>
-          <td>{% if item.is_mandatory %}Yes{% else %}No{% endif %}</td>
-          <td>{% if request.user.is_administrator %}<a class="text-primary" href="{% url 'office:requirement-edit' item.pk %}">Edit</a>{% endif %}</td>
-        </tr>
-        {% empty %}<tr><td colspan="4" class="p-4">No requirements yet.</td></tr>{% endfor %}
-      </tbody>
-    </table>
+  <div class="box-header">
+    <div class="box-title">Requirement catalog</div>
+    <form method="get" class="flex flex-wrap gap-2 mt-3">
+      <input type="search" name="q" value="{{ query }}" class="form-control" placeholder="Search requirements">
+      <select name="document_type" class="form-control">
+        <option value="">All document types</option>
+        {% for type in document_types %}
+        <option value="{{ type.pk }}" {% if current_document_type == type.pk|stringformat:"s" %}selected{% endif %}>{{ type.name }}</option>
+        {% endfor %}
+      </select>
+      <button class="ti-btn ti-btn-primary-full !mb-0" type="submit">Search</button>
+    </form>
   </div>
+  <div class="box-body !p-0">
+    <div class="table-responsive">
+      <table class="table whitespace-nowrap min-w-full">
+        <thead>
+          <tr class="border-b">
+            <th class="text-start">Requirement name</th>
+            <th class="text-start">Associated document type</th>
+            <th class="text-start">Required or optional</th>
+            <th class="text-start">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in requirements %}
+          <tr class="border-b">
+            <td>{{ item.name }}</td>
+            <td>{{ item.document_type.name }}</td>
+            <td>{% if item.is_mandatory %}Required{% else %}Optional{% endif %}</td>
+            <td class="flex flex-wrap gap-2">
+              <a class="text-primary" href="{% url 'office:requirement-detail' item.pk %}">View</a>
+              {% if request.user.is_administrator %}
+              <a class="text-primary" href="{% url 'office:requirement-edit' item.pk %}">Edit</a>
+              <form method="post" action="{% url 'office:requirement-delete' item.pk %}" onsubmit="return confirm('Delete this requirement?');">
+                {% csrf_token %}
+                <button type="submit" class="text-danger bg-transparent border-0 p-0">Delete</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}<tr><td colspan="4" class="p-4">No requirements yet.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "office/includes/pagination.html" %}
 </div>
 {% endblock %}

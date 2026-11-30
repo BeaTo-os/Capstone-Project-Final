@@ -29,7 +29,7 @@ class BorrowingsScreen extends StatelessWidget {
       child: Column(
         children: [
           Material(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             child: const TabBar(
               tabs: [Tab(text: 'Active'), Tab(text: 'Overdue'), Tab(text: 'History')],
             ),
@@ -74,7 +74,7 @@ class _BorrowingListState extends State<BorrowingList> with AutomaticKeepAliveCl
       key: _key,
       emptyMessage: switch (widget.mode) {
         BorrowingMode.active => 'No active borrowings.',
-        BorrowingMode.overdue => 'Nothing is overdue. 🎉',
+        BorrowingMode.overdue => 'Nothing is overdue. Everything is on schedule.',
         BorrowingMode.history => 'No returned equipment history yet.',
       },
       emptyIcon: Icons.assignment_turned_in_outlined,
@@ -88,46 +88,33 @@ class _BorrowingListState extends State<BorrowingList> with AutomaticKeepAliveCl
             return api.borrowings(status: 'RETURNED', page: page);
         }
       },
-      itemBuilder: (context, b) => Card(
-        child: ListTile(
-          contentPadding: const EdgeInsets.all(14),
-          title: Row(
-            children: [
-              Expanded(child: Text(b.reference, style: const TextStyle(fontWeight: FontWeight.bold))),
-              StatusChip(status: b.status, label: b.statusDisplay),
-            ],
-          ),
-          subtitle: Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('${b.equipmentName} (${b.assetCode}) × ${b.quantity}'),
-                if (isStaff) Text('Borrower: ${b.borrowerName}'),
-                Text(
-                  b.isReturned
-                      ? 'Returned ${fmtDateTime(b.actualReturnAt)}'
-                      : 'Due ${fmtDateTime(b.expectedReturnAt)}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: b.isOverdue && !b.isReturned ? AppTheme.danger : Colors.grey,
-                    fontWeight: b.isOverdue && !b.isReturned ? FontWeight.w600 : FontWeight.normal,
-                  ),
-                ),
-                if (b.status == 'OVERDUE')
-                  Text('${b.overdueDays} day(s) overdue',
-                      style: const TextStyle(color: AppTheme.danger, fontSize: 12, fontWeight: FontWeight.w600)),
-              ],
+      itemBuilder: (context, b) {
+        final late = b.isOverdue && !b.isReturned;
+        final danger = AppTheme.tone(context, AppTheme.danger);
+        return RecordCard(
+          reference: b.reference,
+          status: StatusChip(status: b.status, label: b.statusDisplay),
+          title: '${b.equipmentName} × ${b.quantity}',
+          meta: [
+            MetaLine(Icons.qr_code_2, b.assetCode),
+            if (isStaff) MetaLine(Icons.person_outline, b.borrowerName),
+            MetaLine(
+              late ? Icons.alarm : Icons.event_available_outlined,
+              b.isReturned ? 'Returned ${fmtDateTime(b.actualReturnAt)}' : 'Due ${fmtDateTime(b.expectedReturnAt)}',
+              color: late ? danger : null,
+              bold: late,
             ),
-          ),
+            if (b.status == 'OVERDUE')
+              MetaLine(Icons.warning_amber_rounded, '${b.overdueDays} day(s) overdue', color: danger, bold: true),
+          ],
           onTap: () async {
             await Navigator.of(context).push<bool>(
               MaterialPageRoute(builder: (_) => BorrowingDetailScreen(borrowingId: b.id)),
             );
             _key.currentState?.refresh();
           },
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -159,18 +146,28 @@ class _BorrowingDetailScreenState extends State<BorrowingDetailScreen> {
           key: ValueKey(_token),
           loader: () => api.borrowingDetail(widget.borrowingId),
           builder: (context, b, reload) => ListView(
-            padding: const EdgeInsets.all(12),
+            padding: AppSpacing.cardList,
             children: [
+              if (b.status == 'OVERDUE')
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm - 2),
+                  child: InlineBanner(
+                    icon: Icons.warning_amber_rounded,
+                    color: AppTheme.danger,
+                    title: 'Overdue',
+                    text: '${b.overdueDays} day(s) past the expected return.',
+                  ),
+                ),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(children: [
-                        Expanded(child: Text(b.reference, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
-                        StatusChip(status: b.status, label: b.statusDisplay),
-                      ]),
+                      DetailHeader(
+                        title: b.reference,
+                        status: StatusChip(status: b.status, label: b.statusDisplay),
+                      ),
                       const Divider(height: 24),
                       InfoRow('Equipment', '${b.equipmentName} (${b.assetCode})'),
                       InfoRow('Location', b.equipmentLocation),
@@ -198,7 +195,7 @@ class _BorrowingDetailScreenState extends State<BorrowingDetailScreen> {
               ),
               if (user.isStaff && !b.isReturned)
                 Padding(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(AppSpacing.lg),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -324,7 +321,7 @@ class _IssueScreenState extends State<IssueScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: AppSpacing.page,
           children: [
             Card(
               margin: EdgeInsets.zero,
@@ -342,47 +339,50 @@ class _IssueScreenState extends State<IssueScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 16),
-            InkWell(
-              onTap: _pickExpected,
-              child: InputDecorator(
-                decoration: const InputDecoration(
-                  labelText: 'Expected return date/time',
-                  suffixIcon: Icon(Icons.calendar_month),
+            FormSection(title: 'Release details', children: [
+              InkWell(
+                onTap: _pickExpected,
+                borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                child: InputDecorator(
+                  decoration: const InputDecoration(
+                    labelText: 'Expected return date/time',
+                    suffixIcon: Icon(Icons.calendar_month),
+                  ),
+                  child: Text(fmtDateTime(_expected)),
                 ),
-                child: Text(fmtDateTime(_expected)),
               ),
-            ),
-            const SizedBox(height: 14),
-            DropdownButtonFormField<String?>(
-              initialValue: _condition,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Condition before release'),
-              items: [
-                const DropdownMenuItem<String?>(value: null, child: Text('Keep current equipment condition')),
-                ...conditionOptions.entries.map((e) => DropdownMenuItem<String?>(value: e.key, child: Text(e.value))),
-              ],
-              onChanged: (v) => setState(() => _condition = v),
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _accessories,
-              maxLines: 2,
-              decoration: const InputDecoration(labelText: 'Accessories included', alignLabelWithHint: true),
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _remarks,
-              maxLines: 2,
-              decoration: const InputDecoration(labelText: 'Release remarks', alignLabelWithHint: true),
-            ),
+              DropdownButtonFormField<String?>(
+                initialValue: _condition,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Condition before release'),
+                items: [
+                  const DropdownMenuItem<String?>(value: null, child: Text('Keep current equipment condition')),
+                  ...conditionOptions.entries.map((e) => DropdownMenuItem<String?>(value: e.key, child: Text(e.value))),
+                ],
+                onChanged: (v) => setState(() => _condition = v),
+              ),
+            ]),
+            FormSection(title: 'Accessories & notes', children: [
+              TextFormField(
+                controller: _accessories,
+                maxLines: 2,
+                decoration: const InputDecoration(labelText: 'Accessories included', alignLabelWithHint: true),
+              ),
+              TextFormField(
+                controller: _remarks,
+                maxLines: 2,
+                decoration: const InputDecoration(labelText: 'Release remarks', alignLabelWithHint: true),
+              ),
+            ]),
+            const SizedBox(height: AppSpacing.sm),
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
               value: _verified,
               onChanged: (v) => setState(() => _verified = v ?? false),
               title: const Text('I verified the borrower identity and the equipment'),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
             FilledButton(
               key: const Key('confirm_issue'),
               onPressed: _busy ? null : _submit,
@@ -478,7 +478,7 @@ class _ReturnScreenState extends State<ReturnScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: AppSpacing.page,
           children: [
             Card(
               margin: EdgeInsets.zero,
@@ -497,73 +497,77 @@ class _ReturnScreenState extends State<ReturnScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              key: const Key('return_condition'),
-              initialValue: _condition,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Condition on return'),
-              items: conditionOptions.entries
-                  .map((e) => DropdownMenuItem<String>(value: e.key, child: Text(e.value)))
-                  .toList(),
-              onChanged: (v) => setState(() => _condition = v ?? _condition),
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _missing,
-              maxLines: 2,
-              decoration: const InputDecoration(labelText: 'Missing accessories', alignLabelWithHint: true),
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Damage reported'),
-              value: _damage,
-              activeThumbColor: AppTheme.danger,
-              onChanged: (v) => setState(() => _damage = v),
-            ),
-            if (_damage)
-              TextFormField(
-                key: const Key('damage_notes'),
-                controller: _damageNotes,
-                maxLines: 3,
-                decoration: const InputDecoration(labelText: 'Damage notes (required)', alignLabelWithHint: true),
-                validator: (v) => _damage ? Validators.minLength(v, 3, 'Damage notes') : null,
+            FormSection(title: 'Condition on return', children: [
+              DropdownButtonFormField<String>(
+                key: const Key('return_condition'),
+                initialValue: _condition,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Condition on return'),
+                items: conditionOptions.entries
+                    .map((e) => DropdownMenuItem<String>(value: e.key, child: Text(e.value)))
+                    .toList(),
+                onChanged: (v) => setState(() => _condition = v ?? _condition),
               ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _remarks,
-              maxLines: 2,
-              decoration: const InputDecoration(labelText: 'Return remarks', alignLabelWithHint: true),
-            ),
-            const SizedBox(height: 14),
-            if (_photo != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
+              TextFormField(
+                controller: _missing,
+                maxLines: 2,
+                decoration: const InputDecoration(labelText: 'Missing accessories', alignLabelWithHint: true),
+              ),
+            ]),
+            FormSection(title: 'Damage', children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                ),
+                child: SwitchListTile(
+                  title: const Text('Damage reported'),
+                  value: _damage,
+                  activeThumbColor: AppTheme.danger,
+                  onChanged: (v) => setState(() => _damage = v),
+                ),
+              ),
+              if (_damage)
+                TextFormField(
+                  key: const Key('damage_notes'),
+                  controller: _damageNotes,
+                  maxLines: 3,
+                  decoration: const InputDecoration(labelText: 'Damage notes (required)', alignLabelWithHint: true),
+                  validator: (v) => _damage ? Validators.minLength(v, 3, 'Damage notes') : null,
+                ),
+            ]),
+            FormSection(title: 'Remarks & photo', children: [
+              TextFormField(
+                controller: _remarks,
+                maxLines: 2,
+                decoration: const InputDecoration(labelText: 'Return remarks', alignLabelWithHint: true),
+              ),
+              if (_photo != null)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                   child: Image.memory(_photo!, height: 160, fit: BoxFit.cover),
                 ),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _pickPhoto(ImageSource.camera),
+                      icon: const Icon(Icons.photo_camera_outlined),
+                      label: const Text('Camera'),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _pickPhoto(ImageSource.gallery),
+                      icon: const Icon(Icons.photo_library_outlined),
+                      label: const Text('Gallery'),
+                    ),
+                  ),
+                ],
               ),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _pickPhoto(ImageSource.camera),
-                    icon: const Icon(Icons.photo_camera_outlined),
-                    label: const Text('Camera'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _pickPhoto(ImageSource.gallery),
-                    icon: const Icon(Icons.photo_library_outlined),
-                    label: const Text('Gallery'),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
+            ]),
+            const SizedBox(height: AppSpacing.xl),
             FilledButton(
               key: const Key('confirm_return'),
               onPressed: _busy ? null : _submit,

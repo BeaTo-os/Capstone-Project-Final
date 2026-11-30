@@ -349,6 +349,9 @@ class Command(BaseCommand):
                 reason="Lab schedule rescheduled to next month.",
             )
 
+        from inventory.volume_seed import seed_volume_equipment
+
+        seed_volume_equipment(admin=admin_user, target=250, stdout=self.stdout)
         self.stdout.write(self.style.SUCCESS("Demo data seeded successfully into PostgreSQL!"))
         self.stdout.write(
             f"Summary: Users={User.objects.count()}, Categories={Category.objects.count()}, "

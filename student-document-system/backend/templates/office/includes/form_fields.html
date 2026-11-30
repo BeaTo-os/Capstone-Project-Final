@@ -1,0 +1,21 @@
+<div class="office-form-grid">
+  {% for field in form %}
+  {% if field.field.widget.input_type == "checkbox" or field.field.widget.attrs.rows %}
+  <div class="office-form-field office-form-field-full mb-3">
+  {% else %}
+  <div class="office-form-field mb-3">
+  {% endif %}
+    {% if field.field.widget.input_type == "checkbox" %}
+    <div class="form-check">
+      {{ field }}
+      <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+    </div>
+    {% else %}
+    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+    {% endif %}
+    {% if field.help_text %}<div class="text-textmuted text-xs mt-1">{{ field.help_text }}</div>{% endif %}
+    {% if field.errors %}<div class="text-danger text-sm">{{ field.errors.0 }}</div>{% endif %}
+  </div>
+  {% endfor %}
+</div>

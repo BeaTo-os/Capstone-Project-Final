@@ -39,6 +39,7 @@ ALLOWED_TRANSITIONS = {
     },
     RequestStatus.UNDER_VERIFICATION: {
         RequestStatus.FOR_PROCESSING,
+        RequestStatus.SUBMITTED,  # return to student for corrections / re-upload
         RequestStatus.REJECTED,
     },
     RequestStatus.FOR_PROCESSING: {

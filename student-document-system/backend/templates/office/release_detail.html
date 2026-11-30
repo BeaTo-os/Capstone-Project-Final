@@ -1,0 +1,23 @@
+{% extends "office/base.html" %}
+{% load office_extras %}
+{% block title %}Release {{ release.request.request_number }}{% endblock %}
+{% block content %}
+<div class="my-6">
+  <h4 class="mb-0 font-medium">Release {{ release.request.request_number }}</h4>
+  <p class="text-textmuted mb-0">Permanent transaction history. This record cannot be deleted.</p>
+</div>
+<div class="box">
+  <div class="box-header"><div class="box-title">Release details</div></div>
+  <div class="box-body">
+    <p>Request: <a class="text-primary" href="{% url 'office:request-detail' release.request_id %}">{{ release.request.request_number }}</a></p>
+    <p>Document: {{ release.request.document_type.name }}</p>
+    <p>Student: {{ release.request.student.get_full_name|default:release.request.student.username }}</p>
+    <p>Status: <span class="badge {{ release.request.status|status_badge }}">{{ release.request.status|status_label }}</span></p>
+    <p>Recipient: <strong>{{ release.recipient_name }}</strong></p>
+    <p>Claiming method: {{ release.get_delivery_method_display }}</p>
+    <p>Releasing staff: {{ release.released_by|default:"—" }}</p>
+    <p>Release date: {{ release.released_at|date:"M d, Y H:i" }}</p>
+    <p>Notes: {{ release.notes|default:"—" }}</p>
+  </div>
+</div>
+{% endblock %}

@@ -1,49 +1,54 @@
 {% extends "base.html" %}
+{% load uems_tags %}
 
 {% block title %}Issue {{ reservation.equipment.asset_code }}{% endblock %}
 
 {% block content %}
-  <div class="md:flex block items-center justify-between my-6 page-header-breadcrumb">
+  <div class="page-header-breadcrumb">
     <div>
-      <h4 class="mb-0 font-semibold text-lg">Process Equipment Issuance</h4>
-      <p class="text-xs text-textmuted mb-0">Reservation {{ reservation.reference_number }} · Borrower: {{ reservation.borrower.display_name }}</p>
+      <h4>Process Equipment Issuance</h4>
+      <p class="text-textmuted">Reservation {{ reservation.reference_number }} · Borrower: {{ reservation.borrower.display_name }}</p>
     </div>
-    <a href="{% url 'web:issuance_queue' %}" class="ti-btn ti-btn-light text-xs">Back to Issuance Queue</a>
+    <div>
+      <a href="{% url 'web:issuance_queue' %}" class="ti-btn ti-btn-light"><i class="lu-arrow-left" aria-hidden="true"></i> Back to Issuance Queue</a>
+    </div>
   </div>
 
   <div class="grid grid-cols-12 gap-x-6">
-    <div class="xl:col-span-5 col-span-12">
+    <div class="xl:col-span-5 col-span-12 uems-equal">
       <div class="box">
-        <div class="box-header"><h4 class="box-title mb-0">Verification Summary</h4></div>
-        <div class="box-body text-xs space-y-2">
-          <p><strong>Reservation Ref:</strong> {{ reservation.reference_number }}</p>
-          <p><strong>Borrower:</strong> {{ reservation.borrower.display_name }} ({{ reservation.borrower.university_id|default:reservation.borrower.username }})</p>
-          <p><strong>Department:</strong> {{ reservation.borrower.department|default:"—" }}</p>
-          <p><strong>Equipment:</strong> {{ reservation.equipment.name }} ({{ reservation.equipment.asset_code }})</p>
-          <p><strong>Location:</strong> {{ reservation.equipment.location.full_label }}</p>
-          <p><strong>Quantity:</strong> {{ reservation.quantity }}</p>
-          <p><strong>Requested Window:</strong> {{ reservation.requested_start|date:"M d, Y H:i" }} – {{ reservation.requested_end|date:"M d, Y H:i" }}</p>
-          <p><strong>Purpose:</strong> {{ reservation.purpose }}</p>
+        <div class="box-header"><h4 class="box-title">Verification Summary</h4></div>
+        <div class="box-body">
+          <dl class="uems-dl uems-dl--stack">
+            <div><dt>Reservation ref</dt><dd>{{ reservation.reference_number }}</dd></div>
+            <div><dt>Borrower</dt><dd>{{ reservation.borrower.display_name }} ({{ reservation.borrower.university_id|default:reservation.borrower.username }})</dd></div>
+            <div><dt>Department</dt><dd>{{ reservation.borrower.department|default:"—" }}</dd></div>
+            <div><dt>Equipment</dt><dd>{{ reservation.equipment.name }} ({{ reservation.equipment.asset_code }})</dd></div>
+            <div><dt>Location</dt><dd>{{ reservation.equipment.location.full_label }}</dd></div>
+            <div><dt>Quantity</dt><dd>{{ reservation.quantity }}</dd></div>
+            <div><dt>Requested window</dt><dd>{{ reservation.requested_start|date:"M d, Y H:i" }} – {{ reservation.requested_end|date:"M d, Y H:i" }}</dd></div>
+            <div><dt>Purpose</dt><dd>{{ reservation.purpose }}</dd></div>
+          </dl>
         </div>
       </div>
     </div>
 
-    <div class="xl:col-span-7 col-span-12">
+    <div class="xl:col-span-7 col-span-12 uems-equal">
       <div class="box">
-        <div class="box-header"><h4 class="box-title mb-0">Release Details</h4></div>
+        <div class="box-header"><h4 class="box-title">Release Details</h4></div>
         <div class="box-body">
-          <form method="post" class="space-y-4">
+          <form method="post" class="uems-form-stack" novalidate>
             {% csrf_token %}
-            {% for field in form %}
-              <div>
-                <label class="form-label text-xs font-medium">{{ field.label }}</label>
-                {{ field }}
-                {% if field.errors %}<p class="text-xs text-danger mt-1">{{ field.errors|join:", " }}</p>{% endif %}
-              </div>
-            {% endfor %}
-            <div class="flex justify-end gap-2">
+            {% form_errors form %}
+            <div class="uems-form-grid">
+              {% form_field form.expected_return_at %}
+              {% form_field form.condition_before_release %}
+              <div class="uems-span-2">{% form_field form.accessories_included %}</div>
+              <div class="uems-span-2">{% form_field form.release_remarks %}</div>
+            </div>
+            <div class="uems-form-actions">
               <a href="{% url 'web:reservation_detail' reservation.pk %}" class="ti-btn ti-btn-light">Cancel</a>
-              <button type="submit" class="ti-btn ti-btn-success-full text-white">Confirm Issuance</button>
+              <button type="submit" class="ti-btn ti-btn-success-full"><i class="lu-package-open" aria-hidden="true"></i> Confirm Issuance</button>
             </div>
           </form>
         </div>

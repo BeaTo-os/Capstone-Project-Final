@@ -30,7 +30,8 @@ class IsStudentOrStaff(BasePermission):
 class IsRequestOwnerOrStaff(BasePermission):
     """
     Students may only see their own requests and attachments.
-    Records personnel and administrators may access any request.
+    Administrators may view any request (assign/monitor only).
+    Records personnel may access only requests assigned to them.
     """
 
     def has_permission(self, request, view):
@@ -38,11 +39,15 @@ class IsRequestOwnerOrStaff(BasePermission):
 
     def has_object_permission(self, request, view, obj):
         user = request.user
-        if user.can_process_requests():
+        document_request = obj if hasattr(obj, "assigned_to_id") else getattr(obj, "request", None)
+        if user.is_administrator():
             return True
+        if document_request is not None and hasattr(document_request, "staff_can_handle"):
+            if user.is_records_staff():
+                return document_request.staff_can_handle(user)
         student = getattr(obj, "student", None)
-        if student is None and hasattr(obj, "request"):
-            student = getattr(obj.request, "student", None)
+        if student is None and document_request is not None:
+            student = getattr(document_request, "student", None)
         return student == user
 
 

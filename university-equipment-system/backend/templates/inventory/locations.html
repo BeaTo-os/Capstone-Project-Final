@@ -1,56 +1,59 @@
 {% extends "base.html" %}
+{% load uems_tags %}
 
 {% block title %}Locations &amp; Laboratories{% endblock %}
 
 {% block content %}
-  <div class="my-6">
-    <h4 class="mb-0 font-semibold text-lg">Locations, Laboratories &amp; Offices</h4>
-    <p class="text-xs text-textmuted mb-0">Manage campus laboratories, offices, and storage facilities.</p>
+  <div class="page-header-breadcrumb">
+    <div>
+      <h4>Locations, Laboratories &amp; Offices</h4>
+      <p class="text-textmuted">Manage campus laboratories, offices, and storage facilities.</p>
+    </div>
   </div>
 
   <div class="grid grid-cols-12 gap-x-6">
-    <div class="xl:col-span-8 col-span-12">
+    <div class="{% if user.is_admin_role %}xl:col-span-8{% else %}xl:col-span-12{% endif %} col-span-12">
       <div class="box">
+        <div class="box-header">
+          <h4 class="box-title">All locations <span class="text-textmuted font-normal">· {{ locations|length }}</span></h4>
+        </div>
         <div class="box-body !p-0">
           <div class="table-responsive">
-            <table class="table whitespace-nowrap min-w-full">
+            <table class="table whitespace-nowrap">
               <thead>
-                <tr class="border-b border-defaultborder">
+                <tr>
                   <th class="text-start">Code</th>
                   <th class="text-start">Location</th>
                   <th class="text-start">Building / Room</th>
                   <th class="text-start">Type</th>
                   <th class="text-start">Items</th>
                   <th class="text-start">Status</th>
-                  {% if user.is_admin_role %}<th class="text-end">Action</th>{% endif %}
+                  {% if user.is_admin_role %}<th class="text-end">Actions</th>{% endif %}
                 </tr>
               </thead>
               <tbody>
                 {% for loc in locations %}
-                  <tr class="border-b border-defaultborder">
-                    <td class="font-mono font-semibold">{{ loc.code }}</td>
-                    <td class="font-medium">{{ loc.name }}</td>
-                    <td class="text-xs">{{ loc.building }}{% if loc.room_number %}, {{ loc.room_number }}{% endif %}</td>
-                    <td class="text-xs">{{ loc.get_location_type_display }}</td>
+                  <tr>
+                    <td class="uems-mono font-semibold">{{ loc.code }}</td>
+                    <td class="uems-wrap font-medium">{{ loc.name }}</td>
+                    <td class="uems-wrap">{{ loc.building }}{% if loc.room_number %}, {{ loc.room_number }}{% endif %}</td>
+                    <td>{{ loc.get_location_type_display }}</td>
                     <td>{{ loc.item_count }}</td>
-                    <td>
-                      {% if loc.is_active %}<span class="badge bg-success/10 text-success">Active</span>
-                      {% else %}<span class="badge bg-danger/10 text-danger">Inactive</span>{% endif %}
-                    </td>
+                    <td>{% include "partials/active_badge.html" with active=loc.is_active %}</td>
                     {% if user.is_admin_role %}
                       <td class="text-end">
-                        <div class="inline-flex gap-1">
-                          <a href="?edit={{ loc.pk }}" class="ti-btn ti-btn-sm ti-btn-light">Edit</a>
+                        <div class="uems-actions">
+                          <a href="?edit={{ loc.pk }}" class="ti-btn ti-btn-sm ti-btn-light"><i class="lu-pencil" aria-hidden="true"></i> Edit</a>
                           <form method="post" action="{% url 'web:location_toggle' loc.pk %}">
                             {% csrf_token %}
-                            <button type="submit" class="ti-btn ti-btn-sm ti-btn-light">{% if loc.is_active %}Disable{% else %}Enable{% endif %}</button>
+                            <button type="submit" class="ti-btn ti-btn-sm ti-btn-light"><i class="{% if loc.is_active %}lu-power-off{% else %}lu-power{% endif %}" aria-hidden="true"></i> {% if loc.is_active %}Disable{% else %}Enable{% endif %}</button>
                           </form>
                         </div>
                       </td>
                     {% endif %}
                   </tr>
                 {% empty %}
-                  <tr><td colspan="7" class="text-center py-6 text-xs text-textmuted">No locations created yet.</td></tr>
+                  <tr><td colspan="7" class="text-center">No locations created yet.</td></tr>
                 {% endfor %}
               </tbody>
             </table>
@@ -62,20 +65,17 @@
     {% if user.is_admin_role %}
       <div class="xl:col-span-4 col-span-12">
         <div class="box">
-          <div class="box-header"><h4 class="box-title mb-0">{% if edit_instance %}Edit Location{% else %}Add Location{% endif %}</h4></div>
+          <div class="box-header"><h4 class="box-title">{% if edit_instance %}Edit Location{% else %}Add Location{% endif %}</h4></div>
           <div class="box-body">
-            <form method="post" class="space-y-3">
+            <form method="post" class="uems-form-stack" novalidate>
               {% csrf_token %}
               {% if edit_instance %}<input type="hidden" name="location_id" value="{{ edit_instance.pk }}">{% endif %}
+              {% form_errors form %}
               {% for field in form %}
-                <div>
-                  <label class="form-label text-xs font-medium">{{ field.label }}</label>
-                  {{ field }}
-                  {% if field.errors %}<p class="text-xs text-danger mt-1">{{ field.errors|join:", " }}</p>{% endif %}
-                </div>
+                {% form_field field %}
               {% endfor %}
               <div class="flex gap-2">
-                <button type="submit" class="ti-btn ti-btn-primary-full w-full">Save Location</button>
+                <button type="submit" class="ti-btn ti-btn-primary-full flex-1">Save Location</button>
                 {% if edit_instance %}<a href="{% url 'web:locations' %}" class="ti-btn ti-btn-light">Cancel</a>{% endif %}
               </div>
             </form>

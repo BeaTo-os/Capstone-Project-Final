@@ -3,6 +3,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
 from accounts.permissions import (
     can_custodian_manage_equipment,
@@ -103,7 +104,13 @@ def approval_queue_view(request):
             quantity=res.quantity,
             exclude_reservation_id=res.id,
         )
-        items.append({"reservation": res, "availability": avail})
+        items.append(
+            {
+                "reservation": res,
+                "availability": avail,
+                "start_passed": res.requested_start < timezone.now(),
+            }
+        )
 
     return render(
         request,

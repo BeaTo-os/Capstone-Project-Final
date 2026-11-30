@@ -1,22 +1,61 @@
 {% extends "office/base.html" %}
 {% load office_extras %}
-{% block title %}Document Requests{% endblock %}
+{% block title %}{{ page_title|default:"Document Requests" }}{% endblock %}
 {% block content %}
 <div class="my-6 page-header-breadcrumb">
-  <h4 class="mb-0 text-defaulttextcolor font-medium">Document Requests</h4>
-  <p class="text-textmuted mb-0">Live queue from PostgreSQL</p>
+  <h4 class="mb-0 text-defaulttextcolor font-medium">{{ page_title|default:"Document Requests" }}</h4>
+  <p class="text-textmuted mb-0">{{ page_subtitle|default:"Live queue from PostgreSQL" }}</p>
 </div>
+{% if queue_mode == "registry" %}
+<div class="grid grid-cols-12 gap-x-6 mb-6">
+  <div class="xl:col-span-4 col-span-12">
+    <div class="box !mb-0">
+      <div class="box-body">
+        <div class="font-semibold mb-1">Document Requests</div>
+        <p class="text-textmuted mb-0 text-sm">Registry and search for all request numbers and statuses.</p>
+      </div>
+    </div>
+  </div>
+  <div class="xl:col-span-4 col-span-12">
+    <div class="box !mb-0">
+      <div class="box-body">
+        <div class="font-semibold mb-1">Verification</div>
+        <p class="text-textmuted mb-2 text-sm">Review attachments and approve or reject submissions.</p>
+        <a class="ti-btn ti-btn-warning-full !mb-0" href="{% url 'office:verification' %}">Open verification queue</a>
+      </div>
+    </div>
+  </div>
+  <div class="xl:col-span-4 col-span-12">
+    <div class="box !mb-0">
+      <div class="box-body">
+        <div class="font-semibold mb-1">Processing</div>
+        <p class="text-textmuted mb-2 text-sm">Assign staff and mark approved requests ready for release.</p>
+        <a class="ti-btn ti-btn-primary-full !mb-0" href="{% url 'office:processing' %}">Open processing queue</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
 <div class="box">
-  <div class="box-header flex justify-between items-center">
-    <div class="box-title">All requests</div>
-    <form method="get" class="flex gap-2">
-      <input type="search" name="q" value="{{ query }}" class="form-control" placeholder="Request no. or student">
+  <div class="box-header">
+    <div class="box-title">{{ page_heading|default:"All requests" }}</div>
+    <form method="get" class="flex flex-wrap gap-2 mt-3">
+      <input type="search" name="q" value="{{ query }}" class="form-control" placeholder="Request number">
+      <input type="search" name="student" value="{{ student_query }}" class="form-control" placeholder="Student name or number">
+      <select name="document_type" class="form-control">
+        <option value="">All document types</option>
+        {% for type in document_types %}
+        <option value="{{ type.pk }}" {% if current_document_type == type.pk|stringformat:"s" %}selected{% endif %}>{{ type.name }}</option>
+        {% endfor %}
+      </select>
+      {% if show_status_filter %}
       <select name="status" class="form-control">
         <option value="">All statuses</option>
         {% for value, label in status_choices %}
         <option value="{{ value }}" {% if current_status == value %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
       </select>
+      {% endif %}
       <button class="ti-btn ti-btn-primary-full !mb-0" type="submit">Filter</button>
     </form>
   </div>
@@ -32,21 +71,23 @@
             <th class="text-start">Status</th>
             <th class="text-start">Assigned</th>
             <th class="text-start">Submitted</th>
+            <th class="text-start">Actions</th>
           </tr>
         </thead>
         <tbody>
           {% for item in requests %}
           <tr class="border-b border-defaultborder">
-            <td><a class="text-primary" href="{% url 'office:request-detail' item.pk %}">{{ item.request_number }}</a></td>
+            <td>{{ item.request_number }}</td>
             <td>{{ item.student.get_full_name|default:item.student.username }}</td>
             <td>{{ item.document_type.name }}</td>
             <td>{{ item.copies }}</td>
             <td><span class="badge {{ item.status|status_badge }}">{{ item.status|status_label }}</span></td>
             <td>{{ item.assigned_to|default:"—" }}</td>
             <td>{{ item.submitted_at|date:"M d, Y H:i" }}</td>
+            <td><a class="text-primary" href="{% url 'office:request-detail' item.pk %}?from={{ active_page }}">{{ action_label|default:"View" }}</a></td>
           </tr>
           {% empty %}
-          <tr><td colspan="7" class="text-center p-4 text-textmuted">No matching requests.</td></tr>
+          <tr><td colspan="8" class="text-center p-4 text-textmuted">No matching requests.</td></tr>
           {% endfor %}
         </tbody>
       </table>

@@ -39,6 +39,9 @@ class RequestAttachmentSerializer(serializers.ModelSerializer):
             "uploaded_at",
         ]
         read_only_fields = ["id", "original_name", "file_size", "uploaded_at", "file_url"]
+        extra_kwargs = {
+            "requirement": {"required": False, "allow_null": True},
+        }
 
     def get_file_url(self, obj) -> str | None:
         request = self.context.get("request")
@@ -105,6 +108,7 @@ class DocumentRequestListSerializer(serializers.ModelSerializer):
             "status",
             "assigned_to",
             "assigned_to_name",
+            "awaiting_student_correction",
             "submitted_at",
             "updated_at",
         ]
@@ -118,12 +122,14 @@ class DocumentRequestDetailSerializer(DocumentRequestListSerializer):
     assignments = StaffAssignmentSerializer(many=True, read_only=True)
     release_record = ReleaseRecordSerializer(read_only=True)
     release_instructions = serializers.SerializerMethodField()
+    correction_remarks = serializers.SerializerMethodField()
     student_number = serializers.CharField(source="student.profile.student_number", read_only=True)
 
     class Meta(DocumentRequestListSerializer.Meta):
         fields = DocumentRequestListSerializer.Meta.fields + [
             "document_type_detail",
             "review_notes",
+            "correction_remarks",
             "rejection_reason",
             "verified_at",
             "processed_at",
@@ -139,7 +145,18 @@ class DocumentRequestDetailSerializer(DocumentRequestListSerializer):
         ]
 
     def get_release_instructions(self, obj) -> str:
+        if obj.status == RequestStatus.READY_FOR_RELEASE and (obj.review_notes or "").strip():
+            return obj.review_notes.strip()
+        if obj.status == RequestStatus.RELEASED and (obj.review_notes or "").strip():
+            # Keep last ready/release notes visible after release when staff entered them.
+            default = RELEASE_INSTRUCTIONS.get(obj.status, "")
+            return f"{obj.review_notes.strip()} {default}".strip()
         return RELEASE_INSTRUCTIONS.get(obj.status, "Track this request for updates from the Records Office.")
+
+    def get_correction_remarks(self, obj) -> str:
+        if obj.awaiting_student_correction and (obj.review_notes or "").strip():
+            return obj.review_notes.strip()
+        return ""
 
 
 class DocumentRequestCreateSerializer(serializers.ModelSerializer):
@@ -176,6 +193,16 @@ class VerifySerializer(serializers.Serializer):
         return attrs
 
 
+class ReturnForCorrectionSerializer(serializers.Serializer):
+    notes = serializers.CharField()
+
+    def validate_notes(self, value):
+        notes = (value or "").strip()
+        if not notes:
+            raise serializers.ValidationError("Remarks are required when returning a request for correction.")
+        return notes
+
+
 class StatusUpdateSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=[choice[0] for choice in RequestStatus.CHOICES])
     notes = serializers.CharField(required=False, allow_blank=True)
@@ -183,7 +210,7 @@ class StatusUpdateSerializer(serializers.Serializer):
 
 class AssignSerializer(serializers.Serializer):
     staff_id = serializers.PrimaryKeyRelatedField(
-        queryset=User.objects.filter(role__in=["staff", "admin"], is_active=True),
+        queryset=User.objects.filter(role=User.Role.STAFF, is_active=True),
     )
     notes = serializers.CharField(required=False, allow_blank=True)
 

@@ -1,49 +1,54 @@
 {% extends "base.html" %}
+{% load uems_tags %}
 
 {% block title %}My Profile{% endblock %}
 
 {% block content %}
-  <div class="my-6">
-    <h4 class="mb-0 font-semibold text-lg">My Profile &amp; Security</h4>
-    <p class="text-xs text-textmuted mb-0">Update your contact information or change your account password.</p>
+  <div class="page-header-breadcrumb">
+    <div>
+      <h4>My Profile &amp; Security</h4>
+      <p class="text-textmuted">Update your contact information or change your account password.</p>
+    </div>
   </div>
 
   <div class="grid grid-cols-12 gap-x-6">
-    <div class="xl:col-span-6 col-span-12">
+    <div class="xl:col-span-6 col-span-12 uems-equal">
       <div class="box">
-        <div class="box-header"><h4 class="box-title mb-0">Profile Information</h4></div>
+        <div class="box-header"><h4 class="box-title">Profile Information</h4></div>
         <div class="box-body">
-          <form method="post" class="space-y-4">
+          <form method="post" class="uems-form-stack" novalidate>
             {% csrf_token %}
             <input type="hidden" name="action" value="update_profile">
-            {% for field in profile_form %}
-              <div>
-                <label class="form-label text-xs font-medium">{{ field.label }}</label>
-                {{ field }}
-                {% if field.errors %}<p class="text-xs text-danger mt-1">{{ field.errors|join:", " }}</p>{% endif %}
-              </div>
-            {% endfor %}
-            <button type="submit" class="ti-btn ti-btn-primary-full">Save Profile</button>
+            {% form_errors profile_form %}
+            <div class="uems-form-grid">
+              {% form_field profile_form.first_name %}
+              {% form_field profile_form.last_name %}
+              <div class="uems-span-2">{% form_field profile_form.email %}</div>
+              {% form_field profile_form.department %}
+              {% form_field profile_form.phone_number %}
+            </div>
+            <div class="uems-form-actions">
+              <button type="submit" class="ti-btn ti-btn-primary-full">Save Profile</button>
+            </div>
           </form>
         </div>
       </div>
     </div>
 
-    <div class="xl:col-span-6 col-span-12">
+    <div class="xl:col-span-6 col-span-12 uems-equal">
       <div class="box">
-        <div class="box-header"><h4 class="box-title mb-0">Change Password</h4></div>
+        <div class="box-header"><h4 class="box-title">Change Password</h4></div>
         <div class="box-body">
-          <form method="post" class="space-y-4">
+          <form method="post" class="uems-form-stack" novalidate>
             {% csrf_token %}
             <input type="hidden" name="action" value="change_password">
+            {% form_errors pw_form %}
             {% for field in pw_form %}
-              <div>
-                <label class="form-label text-xs font-medium">{{ field.label }}</label>
-                {{ field }}
-                {% if field.errors %}<p class="text-xs text-danger mt-1">{{ field.errors|join:", " }}</p>{% endif %}
-              </div>
+              {% form_field field %}
             {% endfor %}
-            <button type="submit" class="ti-btn ti-btn-warning-full text-white">Update Password</button>
+            <div class="uems-form-actions">
+              <button type="submit" class="ti-btn ti-btn-primary-full">Update Password</button>
+            </div>
           </form>
         </div>
       </div>

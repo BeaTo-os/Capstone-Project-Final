@@ -51,7 +51,7 @@ class TrackingScreen extends StatelessWidget {
             return ListTile(
               leading: Icon(
                 reached ? Icons.check_circle : Icons.radio_button_unchecked,
-                color: reached ? const Color(0xFF2E7D32) : Colors.grey,
+                color: reached ? const Color(0xFF2F6B3F) : Colors.grey,
               ),
               title: Text(statusLabel(status)),
               subtitle: Text(index == _currentIndex ? "Current step" : (reached ? "Completed" : "Upcoming")),

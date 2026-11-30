@@ -15,6 +15,8 @@
   <link rel="stylesheet" href="{% static 'valex/iconfonts/boxicons/css/boxicons.min.css' %}">
   <link rel="stylesheet" href="{% static 'valex/iconfonts/feather/feather.css' %}">
   <link rel="stylesheet" href="{% static 'valex/iconfonts/fontawesome/css/all.min.css' %}">
+  <link rel="stylesheet" href="{% static 'valex/libs/sweetalert2/sweetalert2.min.css' %}">
+  <link rel="stylesheet" href="{% static 'office/office.css' %}">
   {% block extra_css %}{% endblock %}
 </head>
 <body>
@@ -42,6 +44,87 @@
   <script src="{% static 'valex/libs/preline/preline.js' %}"></script>
   <script src="{% static 'valex/libs/apexcharts/apexcharts.min.js' %}"></script>
   <script src="{% static 'valex/js/custom.js' %}"></script>
+  <script src="{% static 'valex/libs/sweetalert2/sweetalert2.all.min.js' %}"></script>
+  <script>
+  (function () {
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, function (char) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char];
+      });
+    }
+
+    document.addEventListener("submit", function (event) {
+      var form = event.target;
+      if (!form || !form.getAttribute || !form.getAttribute("data-swal")) return;
+      if (form.dataset.confirmed === "1" || typeof Swal === "undefined") return;
+      event.preventDefault();
+      Swal.fire({
+        html:
+          '<h2 class="logout-title">' + escapeHtml(form.getAttribute("data-swal-title") || "Are you sure?") + "</h2>" +
+          '<p class="logout-text">' + escapeHtml(form.getAttribute("data-swal")) + "</p>",
+        showCloseButton: true,
+        showCancelButton: true,
+        confirmButtonText: form.getAttribute("data-swal-confirm") || "Yes",
+        cancelButtonText: "Cancel",
+        focusCancel: true,
+        buttonsStyling: false,
+        customClass: {
+          popup: "logout-popup",
+          closeButton: "logout-close",
+          actions: "logout-actions",
+          confirmButton: "logout-confirm",
+          cancelButton: "logout-cancel"
+        }
+      }).then(function (result) {
+        if (result.isConfirmed) {
+          form.dataset.confirmed = "1";
+          form.submit();
+        }
+      });
+    });
+
+    document.querySelectorAll("form[data-confirm-logout]").forEach(function (form) {
+      form.addEventListener("submit", function (event) {
+        if (form.dataset.confirmed === "1" || typeof Swal === "undefined") return;
+        event.preventDefault();
+        var art =
+          '<svg class="logout-art" viewBox="0 0 160 120" fill="none" aria-hidden="true">' +
+            '<path d="M30 78c-12 0-20-8-20-18s8-17 18-17c3-17 18-27 36-27 15 0 28 8 33 21 3-1 6-2 10-2 17 0 31 12 31 28 0 12-9 22-22 22H30z" fill="#E4EBDD"/>' +
+            '<path d="M12 40h22M126 30h24M20 94h26" stroke="#fff" stroke-width="3" stroke-linecap="round"/>' +
+            '<g fill="#fff" stroke="#C5A467" stroke-width="1.5"><path d="M118 88c-8 0-13-5-13-11s5-11 12-11c2-7 8-11 15-11 8 0 14 5 15 12 6 0 11 4 11 10s-5 11-11 11h-29z"/></g>' +
+            '<g stroke="#103324" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">' +
+              '<path d="M62 38H50a4 4 0 0 0-4 4v44a4 4 0 0 0 4 4h12"/>' +
+              '<path d="M62 38l22-8v60l-22-8z" fill="#fff"/>' +
+              '<path d="M78 62h30M100 52l10 10-10 10"/>' +
+            '</g>' +
+          '</svg>';
+        Swal.fire({
+          html: art +
+            '<h2 class="logout-title">Are you sure you want to log out?</h2>' +
+            '<p class="logout-text">You will need to sign in again to access the Records Office.</p>',
+          showCloseButton: true,
+          showCancelButton: true,
+          confirmButtonText: "Yes, log out",
+          cancelButtonText: "Cancel",
+          focusCancel: true,
+          buttonsStyling: false,
+          customClass: {
+            popup: "logout-popup",
+            closeButton: "logout-close",
+            actions: "logout-actions",
+            confirmButton: "logout-confirm",
+            cancelButton: "logout-cancel"
+          }
+        }).then(function (result) {
+          if (result.isConfirmed) {
+            form.dataset.confirmed = "1";
+            form.submit();
+          }
+        });
+      });
+    });
+  })();
+  </script>
   {% block extra_js %}{% endblock %}
 </body>
 </html>

@@ -1,15 +1,15 @@
-# Installation, APK, and demonstration
+# Installation, APK, and Local Setup Guide
 
-## Prerequisites
+## 1. Prerequisites
 
 - Windows 10/11
-- Python 3.14 with the project `backend/venv`
-- PostgreSQL 16 binaries already initialized at `%LOCALAPPDATA%\sdrs-postgres\` (port **5433**, separate from Odoo on 5432)
-- Flutter SDK at `%LOCALAPPDATA%\flutter` (3.50.0)
-- Course **Valex** folder at `MOBILE APPDEV\valex`
-- For Android APK only: **Android Studio** + Android SDK + a device or emulator
+- Python `3.14` with virtual environment at `student-document-system\backend\venv`
+- PostgreSQL `16` binaries initialized at `%LOCALAPPDATA%\sdrs-postgres\` (configured on port `5433` in `.env`, fallback `5432` in `settings.py`)
+- Flutter SDK `3.50.0` (Dart `3.14.0`) at `%LOCALAPPDATA%\flutter`
+- Course **Valex** assets copied from `MOBILE APPDEV\valex` into `backend\static\valex`
+- *(Optional, required only for Android APK builds)* Android Studio + Android SDK + device/emulator
 
-## Backend
+## 2. Backend & PostgreSQL Setup
 
 From Command Prompt:
 
@@ -19,32 +19,27 @@ copy_valex_assets.bat
 start_backend.bat
 ```
 
-`start_backend.bat` starts PostgreSQL 16 if needed and runs:
+`start_backend.bat` starts PostgreSQL 16 on port `5433` and runs `venv\Scripts\python.exe manage.py runserver 0.0.0.0:8000`.
 
-```bat
-venv\Scripts\python.exe manage.py runserver 0.0.0.0:8000
-```
-
-If this is a new machine after cloning:
+### Fresh Machine Setup
 
 ```bat
 cd student-document-system\backend
 python -m venv venv
 venv\Scripts\python.exe -m pip install -r requirements.txt
 copy .env.example .env
-REM edit .env with the local DB password
+REM Set DB_NAME, DB_USER, DB_PASSWORD, DB_HOST, DB_PORT=5433 in .env
+powershell -ExecutionPolicy Bypass -File start_local_postgres.ps1
+venv\Scripts\python.exe create_postgres_db.py
 copy_valex_assets.bat
 venv\Scripts\python.exe manage.py migrate
-venv\Scripts\python.exe manage.py seed_catalog
-venv\Scripts\python.exe manage.py createsuperuser
+venv\Scripts\python.exe manage.py seed_demo_data --reset
 start_backend.bat
 ```
 
-PowerShell may block `.ps1` files. Use the `.bat` starters instead.
+## 3. Running Flutter in Chrome (Verified Web Target)
 
-## Flutter — Chrome (current lab setup)
-
-Django must already be running.
+With Django running on `http://127.0.0.1:8000`:
 
 ```powershell
 $env:Path = "$env:LOCALAPPDATA\flutter\bin;$env:Path"
@@ -52,49 +47,19 @@ cd student-document-system\mobile
 flutter run -d chrome --web-hostname 127.0.0.1 --web-port 5173
 ```
 
-The web app calls `http://127.0.0.1:8000/api`.
+`ApiConfig.baseUrl` automatically resolves to `http://127.0.0.1:8000/api` on web (`kIsWeb`), matching the `CORS_ALLOWED_ORIGINS` list in `backend/.env.example`.
 
-## Flutter — Android emulator / APK
+## 4. Running Flutter on Android Emulator / Device & APK Notes
 
-Install Android Studio, accept the SDK license, then:
+- **Android Emulator:** `ApiConfig.baseUrl` resolves to `http://10.0.2.2:8000/api` when `!kIsWeb`. `AndroidManifest.xml` configures `INTERNET` and `android:usesCleartextTraffic="true"` for local HTTP API traffic.
+- **Physical Device on Same LAN:** Add the PC LAN IP to `DJANGO_ALLOWED_HOSTS` in `.env` and pass `--dart-define=API_BASE=http://<PC_LAN_IP>:8000/api`.
+- **Release APK Build:**
+  ```powershell
+  cd student-document-system\mobile
+  flutter build apk --release
+  ```
+  - **Build & Signing Caveat:** Building an APK requires Android Studio / Android SDK (not installed on this workstation, so `flutter build apk --release` has not been executed). Additionally, `mobile/android/app/build.gradle.kts` currently retains a `TODO` debug signing configuration for release builds (`signingConfig = signingConfigs.getByName("debug")`) and should be updated with a release keystore prior to production distribution.
 
-```powershell
-$env:Path = "$env:LOCALAPPDATA\flutter\bin;$env:Path"
-flutter doctor
-cd student-document-system\mobile
-flutter pub get
-flutter run
-```
+## 5. End-to-End Demonstration
 
-Emulator API URL is `http://10.0.2.2:8000/api` (built into the app).
-
-Physical phone on the same Wi-Fi:
-
-```powershell
-flutter run --dart-define=API_BASE=http://YOUR_PC_LAN_IP:8000/api
-```
-
-Also add that PC IP to `DJANGO_ALLOWED_HOSTS` in `.env`.
-
-### Release APK
-
-```powershell
-cd student-document-system\mobile
-flutter build apk --release
-```
-
-Output: `mobile\build\app\outputs\flutter-apk\app-release.apk`
-
-Install on a phone, keep Django reachable (`0.0.0.0:8000` plus the phone’s API base URL). **This step is blocked until Android Studio/SDK is installed.** Chrome is only a stand-in for UI testing.
-
-## Mandatory end-to-end demo script
-
-1. Start backend with `start_backend.bat`.
-2. Student logs in on Flutter and submits a Certificate of Enrollment with a PDF ID.
-3. Confirm the row in PostgreSQL / Valex **Requests** with number `REQ-YYYY-NNNNN`.
-4. Staff accepts in Valex, marks ready, records campus pickup.
-5. Student opens the same request in Flutter and reads **Ready for Release** / **Released** plus instructions.
-
-## Deployment note
-
-This build is a **local demonstration**. A public host (for example a lab VM) still needs: PostgreSQL, `DEBUG=False`, a secret key, HTTPS or a cleartext exception, and the phone pointed at that host. Git does not include `.env` or uploaded media.
+See [Sample Records and End-to-End Demonstration Guide](sample-records-and-demo-guide.md) for demo credentials, `REQ-2026-00001..00007` seed records, and walkthrough steps.

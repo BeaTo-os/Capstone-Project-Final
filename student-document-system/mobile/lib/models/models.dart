@@ -18,6 +18,8 @@ class UserAccount {
   final Profile? profile;
 
   bool get isStudent => role == "student";
+  bool get isRecordsStaff => role == "staff";
+  bool get isAdmin => role == "admin";
   bool get isStaff => role == "staff" || role == "admin";
   String get displayName {
     final name = "$firstName $lastName".trim();
@@ -137,17 +139,23 @@ class RequestAttachment {
     required this.id,
     required this.originalName,
     this.fileUrl,
+    this.requirementId,
+    this.fileSize,
   });
 
   final int id;
   final String originalName;
   final String? fileUrl;
+  final int? requirementId;
+  final int? fileSize;
 
   factory RequestAttachment.fromJson(Map<String, dynamic> json) {
     return RequestAttachment(
       id: json["id"] as int,
       originalName: json["original_name"] as String? ?? "file",
       fileUrl: json["file_url"] as String? ?? json["file"] as String?,
+      requirementId: json["requirement"] as int?,
+      fileSize: json["file_size"] as int?,
     );
   }
 }
@@ -195,6 +203,7 @@ class DocumentRequest {
     this.submittedAt,
     this.rejectionReason,
     this.releaseInstructions,
+    this.awaitingStudentCorrection = false,
     this.history = const [],
     this.attachments = const [],
     this.documentType,
@@ -215,11 +224,51 @@ class DocumentRequest {
   final DateTime? submittedAt;
   final String? rejectionReason;
   final String? releaseInstructions;
+  final bool awaitingStudentCorrection;
   final List<RequestHistory> history;
   final List<RequestAttachment> attachments;
   final DocumentType? documentType;
 
   bool get canUpload => status == "submitted" || status == "under_verification";
+
+  bool get needsCorrection => awaitingStudentCorrection && status == "submitted";
+
+  bool get isReadyForRelease => status == "ready_for_release";
+
+  /// Staff remarks shown when the request was returned for corrections.
+  String? get correctionRemarks {
+    if (!needsCorrection) {
+      return null;
+    }
+    final notes = (reviewNotes ?? "").trim();
+    return notes.isEmpty ? null : notes;
+  }
+
+  static const _genericTrackingMessage =
+      "Track this request for updates from the Records Office.";
+
+  static const _defaultPickupInstructions =
+      "Your document is ready for release. Bring a valid ID to the Records Office and present this request number.";
+
+  /// Banner text for Ready for Release (and Released) claim instructions.
+  String? get releaseInstructionsBanner {
+    if (!isReadyForRelease && status != "released") {
+      final text = (releaseInstructions ?? "").trim();
+      if (text.isEmpty || text == _genericTrackingMessage) {
+        return null;
+      }
+      return text;
+    }
+    final fromApi = (releaseInstructions ?? "").trim();
+    final fromNotes = (reviewNotes ?? "").trim();
+    final instructions = fromApi.isNotEmpty && fromApi != _genericTrackingMessage
+        ? fromApi
+        : (fromNotes.isNotEmpty ? fromNotes : _defaultPickupInstructions);
+    if (isReadyForRelease) {
+      return "Release Instructions: $instructions";
+    }
+    return instructions;
+  }
 
   factory DocumentRequest.fromJson(Map<String, dynamic> json) {
     return DocumentRequest(
@@ -236,10 +285,13 @@ class DocumentRequest {
       studentUsername: json["student_username"] as String?,
       studentNumber: json["student_number"] as String?,
       assignedToName: json["assigned_to_name"] as String?,
-      reviewNotes: json["review_notes"] as String?,
+      reviewNotes: (json["correction_remarks"] as String?)?.trim().isNotEmpty == true
+          ? (json["correction_remarks"] as String).trim()
+          : json["review_notes"] as String?,
       submittedAt: json["submitted_at"] == null ? null : DateTime.tryParse(json["submitted_at"] as String),
       rejectionReason: json["rejection_reason"] as String?,
       releaseInstructions: json["release_instructions"] as String?,
+      awaitingStudentCorrection: json["awaiting_student_correction"] as bool? ?? false,
       documentType: json["document_type_detail"] is Map<String, dynamic>
           ? DocumentType.fromJson(json["document_type_detail"] as Map<String, dynamic>)
           : null,
@@ -261,6 +313,8 @@ class AppNotification {
     required this.title,
     required this.message,
     required this.isRead,
+    this.requestId,
+    this.requestNumber,
     this.createdAt,
   });
 
@@ -268,14 +322,19 @@ class AppNotification {
   final String title;
   final String message;
   final bool isRead;
+  final int? requestId;
+  final String? requestNumber;
   final DateTime? createdAt;
 
   factory AppNotification.fromJson(Map<String, dynamic> json) {
+    final request = json["request"];
     return AppNotification(
       id: json["id"] as int,
       title: json["title"] as String? ?? "",
       message: json["message"] as String? ?? "",
       isRead: json["is_read"] as bool? ?? false,
+      requestId: request is int ? request : int.tryParse("$request"),
+      requestNumber: json["request_number"] as String?,
       createdAt: json["created_at"] == null ? null : DateTime.tryParse(json["created_at"] as String),
     );
   }
@@ -295,6 +354,8 @@ String statusLabel(String status) {
       return "Released";
     case "rejected":
       return "Rejected";
+    case "returned":
+      return "Returned for Corrections";
     default:
       return status;
   }

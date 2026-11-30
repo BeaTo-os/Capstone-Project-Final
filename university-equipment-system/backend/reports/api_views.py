@@ -12,12 +12,14 @@ from reports.services import build_reports_payload, get_dashboard_kpis, log_audi
 
 class DashboardKPISerializer(drf_serializers.Serializer):
     total_equipment = drf_serializers.IntegerField()
+    total_units = drf_serializers.IntegerField()
     available_equipment = drf_serializers.IntegerField()
     reserved_equipment = drf_serializers.IntegerField()
     borrowed_equipment = drf_serializers.IntegerField()
     under_maintenance = drf_serializers.IntegerField()
     inactive_equipment = drf_serializers.IntegerField()
     pending_reservations = drf_serializers.IntegerField()
+    pending_start_passed = drf_serializers.IntegerField()
     approved_reservations = drf_serializers.IntegerField()
     active_borrowings = drf_serializers.IntegerField()
     overdue_transactions = drf_serializers.IntegerField()

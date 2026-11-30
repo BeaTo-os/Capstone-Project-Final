@@ -5,6 +5,7 @@ import "package:provider/provider.dart";
 import "../models/models.dart";
 import "../services/auth_controller.dart";
 import "../widgets/empty_state.dart";
+import "request_detail_screen.dart";
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -29,10 +30,48 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     await _future;
   }
 
+  Future<void> _open(AppNotification item) async {
+    final api = context.read<AuthController>().api;
+    if (!item.isRead) {
+      await api.markNotificationRead(item.id);
+    }
+    if (!mounted) {
+      return;
+    }
+    final requestId = item.requestId;
+    if (requestId == null) {
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(item.title),
+          content: Text(item.message),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text("Close")),
+          ],
+        ),
+      );
+      if (mounted) {
+        _reload();
+      }
+      return;
+    }
+    final staff = context.read<AuthController>().user?.isStaff == true;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => RequestDetailScreen(requestId: requestId, staffMode: staff),
+      ),
+    );
+    if (mounted) {
+      _reload();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Notifications")),
+      appBar: AppBar(
+        title: const Text("Notifications"),
+      ),
       body: FutureBuilder<List<AppNotification>>(
         future: _future,
         builder: (context, snapshot) {
@@ -42,7 +81,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           if (snapshot.hasError) {
             return EmptyState(
               icon: Icons.notifications_off_outlined,
-              title: "Notifications unavailable",
+              title: "Unable to load",
               message: snapshot.error.toString(),
             );
           }
@@ -50,7 +89,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           if (items.isEmpty) {
             return const EmptyState(
               icon: Icons.notifications_none,
-              title: "No notifications",
+              title: "No notifications yet",
               message: "Status updates from the Records Office will appear here.",
             );
           }
@@ -70,12 +109,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   title: Text(item.title),
                   subtitle: Text("${item.message}\n$when"),
                   isThreeLine: true,
-                  onTap: () async {
-                    if (!item.isRead) {
-                      await context.read<AuthController>().api.markNotificationRead(item.id);
-                      _reload();
-                    }
-                  },
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _open(item),
                 );
               },
             ),

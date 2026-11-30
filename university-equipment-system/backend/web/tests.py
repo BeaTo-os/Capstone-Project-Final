@@ -155,3 +155,164 @@ class WebUIAndEndToEndWorkflowTests(TempMediaMixin, TestCase):
 
         rep_page = self.client.get(reverse("web:reports"))
         self.assertContains(rep_page, "Test Oscilloscope")
+
+
+class DashboardAccuracyTests(TempMediaMixin, TestCase):
+    """The dashboard must reflect real records and never mutate or invent them."""
+
+    def setUp(self):
+        self.fx = create_test_fixtures()
+        self.admin = self.fx["admin"]
+        self.client.force_login(self.admin)
+        self.now = timezone.now()
+
+    def _pending_reservation(self, *, start, end, status=Reservation.Status.PENDING):
+        return Reservation.objects.create(
+            borrower=self.fx["borrower1"],
+            equipment=self.fx["eq1"],
+            quantity=1,
+            requested_start=start,
+            requested_end=end,
+            purpose="Dashboard test",
+            status=status,
+        )
+
+    def _borrowing(self, *, issued_ago, due_in, equipment=None):
+        return BorrowingTransaction.objects.create(
+            borrower=self.fx["borrower1"],
+            equipment=equipment or self.fx["eq2"],
+            quantity=1,
+            issued_at=self.now - issued_ago,
+            expected_return_at=self.now + due_in,
+            issuing_custodian=self.fx["custodian2"],
+            condition_before_release=Equipment.Condition.GOOD,
+        )
+
+    def test_status_counts_always_add_up_to_total_equipment(self):
+        from inventory.services import deactivate_equipment
+        from reports.services import get_dashboard_kpis
+
+        maintenance = Equipment.objects.create(
+            name="Broken Meter",
+            asset_code="TST-MNT-003",
+            category=self.fx["cat1"],
+            location=self.fx["loc1"],
+            condition=Equipment.Condition.UNDER_MAINTENANCE,
+            registered_by=self.admin,
+        )
+        deactivate_equipment(equipment=self.fx["eq1"], actor=self.admin, reason="Retired")
+        kpis = get_dashboard_kpis(self.admin)
+
+        self.assertEqual(maintenance.pk is not None and kpis["under_maintenance"], 1)
+        self.assertEqual(kpis["inactive_equipment"], 1)
+        self.assertEqual(
+            kpis["available_equipment"]
+            + kpis["reserved_equipment"]
+            + kpis["borrowed_equipment"]
+            + kpis["under_maintenance"]
+            + kpis["inactive_equipment"],
+            kpis["total_equipment"],
+        )
+        self.assertEqual(kpis["total_equipment"], Equipment.objects.count())
+
+        page = self.client.get(reverse("web:dashboard"))
+        rows = {row["label"]: row for row in page.context["status_breakdown"]}
+        self.assertEqual(set(rows), {"Available", "Reserved", "Borrowed", "Under Maintenance", "Inactive"})
+        self.assertEqual(rows["Reserved"]["count"], 0)  # zero-value statuses are still listed
+        self.assertAlmostEqual(sum(r["percent"] for r in rows.values()), 100, delta=0.2)
+        # Overdue and maintenance are separate KPI cards.
+        self.assertContains(page, "Overdue Items")
+        self.assertContains(page, "Under Maintenance")
+
+    def test_pending_with_passed_start_is_flagged_but_never_changed(self):
+        stale = self._pending_reservation(
+            start=self.now - timedelta(hours=3), end=self.now + timedelta(days=1)
+        )
+        upcoming = self._pending_reservation(
+            start=self.now + timedelta(days=2), end=self.now + timedelta(days=3)
+        )
+        approved = self._pending_reservation(
+            start=self.now - timedelta(hours=5),
+            end=self.now + timedelta(days=1),
+            status=Reservation.Status.APPROVED,
+        )
+
+        page = self.client.get(reverse("web:dashboard"))
+        queue = {r.pk: r for r in page.context["pending_queue"]}
+        self.assertEqual(set(queue), {stale.pk, upcoming.pk})  # only genuinely PENDING records
+        self.assertTrue(queue[stale.pk].start_passed)
+        self.assertFalse(queue[upcoming.pk].start_passed)
+        self.assertEqual(page.context["kpis"]["pending_start_passed"], 1)
+        self.assertContains(page, "Start date passed")
+
+        for res in (stale, upcoming, approved):
+            before = res.status
+            res.refresh_from_db()
+            self.assertEqual(res.status, before)  # flagged for review, never auto-changed
+
+        queue_page = self.client.get(reverse("web:approval_queue"))
+        self.assertContains(queue_page, "Start date passed")
+
+    def test_overdue_alert_return_flow_removes_it_from_active_overdue(self):
+        from borrowing.services import process_return
+
+        brw = self._borrowing(issued_ago=timedelta(days=4), due_in=-timedelta(days=1, hours=5))
+
+        page = self.client.get(reverse("web:dashboard"))
+        brw.refresh_from_db()
+        self.assertEqual(brw.status, BorrowingTransaction.Status.OVERDUE)
+        self.assertEqual([b.pk for b in page.context["overdue_alerts"]], [brw.pk])
+        self.assertEqual(page.context["kpis"]["overdue_transactions"], 1)
+        self.assertContains(page, reverse("web:return_process", args=[brw.pk]))
+        self.assertContains(page, "1d 5h overdue")
+
+        # The Return link goes through the existing return-processing workflow.
+        self.assertEqual(self.client.get(reverse("web:return_process", args=[brw.pk])).status_code, 200)
+        process_return(
+            borrowing_id=brw.pk,
+            custodian=self.fx["custodian2"],
+            condition_on_return=Equipment.Condition.GOOD,
+        )
+
+        page = self.client.get(reverse("web:dashboard"))
+        self.assertEqual(list(page.context["overdue_alerts"]), [])
+        self.assertEqual(list(page.context["active_borrowings"]), [])
+        self.assertEqual(page.context["kpis"]["overdue_transactions"], 0)
+        self.assertEqual(page.context["kpis"]["active_borrowings"], 0)
+
+    def test_recent_activity_is_newest_first_deduplicated_and_not_misleading(self):
+        from reports.services import log_audit
+
+        brw = self._borrowing(issued_ago=timedelta(hours=3), due_in=timedelta(days=2))
+        older = log_audit(actor=self.fx["custodian2"], action="EQUIPMENT_ISSUED", target=brw)
+        newer = log_audit(actor=self.fx["custodian2"], action="EQUIPMENT_RETURNED", target=brw)
+        dup = log_audit(actor=self.fx["custodian2"], action="EQUIPMENT_RETURNED", target=brw)
+        AuditLog.objects.filter(pk=older.pk).update(created_at=self.now - timedelta(days=2))
+        AuditLog.objects.filter(pk=newer.pk).update(created_at=self.now - timedelta(hours=1))
+        AuditLog.objects.filter(pk=dup.pk).update(created_at=self.now - timedelta(hours=1))
+
+        page = self.client.get(reverse("web:dashboard"))
+        feed = page.context["recent_activity"]
+        self.assertEqual([e["title"] for e in feed], ["Returned", "Issued"])  # duplicate collapsed
+        self.assertGreater(feed[0]["created_at"], feed[1]["created_at"])
+        self.assertEqual(feed[0]["reference"], brw.transaction_reference)
+        self.assertEqual(feed[0]["url"], reverse("web:borrowing_detail", args=[brw.pk]))
+        self.assertContains(page, reverse("web:audit_logs"))
+        # The status snapshot baked into the audit label (e.g. "(Active)") is not shown.
+        self.assertNotIn("(Active)", page.content.decode())
+
+    def test_custodian_dashboard_only_includes_their_scope(self):
+        from reports.services import log_audit
+
+        other_scope = self._borrowing(
+            issued_ago=timedelta(hours=2), due_in=timedelta(days=1), equipment=self.fx["eq1"]
+        )
+        other_scope.issuing_custodian = self.fx["custodian1"]
+        other_scope.save(update_fields=["issuing_custodian"])
+        log_audit(actor=self.admin, action="EQUIPMENT_ISSUED", target=other_scope)
+
+        self.client.force_login(self.fx["custodian2"])  # manages loc2 / eq2 only
+        page = self.client.get(reverse("web:dashboard"))
+        self.assertEqual(page.status_code, 200)
+        self.assertEqual(page.context["kpis"]["total_equipment"], 1)
+        self.assertEqual(page.context["recent_activity"], [])

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../config/theme.dart';
 import '../models/models.dart';
 import '../services/api_client.dart';
 import '../widgets/common.dart';
@@ -72,8 +73,11 @@ class _EquipmentCatalogScreenState extends State<EquipmentCatalogScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text('Filter equipment', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 14),
+                Text('Filter equipment', style: Theme.of(ctx).textTheme.titleLarge),
+                const SizedBox(height: 2),
+                Text('Narrow the list by category, place or condition.',
+                    style: Theme.of(ctx).textTheme.bodySmall?.copyWith(color: AppTheme.mutedOf(ctx))),
+                const SizedBox(height: AppSpacing.lg),
                 DropdownButtonFormField<int?>(
                   initialValue: _category,
                   decoration: const InputDecoration(labelText: 'Category'),
@@ -155,7 +159,7 @@ class _EquipmentCatalogScreenState extends State<EquipmentCatalogScreen> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.xs),
           child: Row(
             children: [
               Expanded(
@@ -208,46 +212,82 @@ class _EquipmentCatalogScreenState extends State<EquipmentCatalogScreen> {
               availableOnly: _availableOnly,
               page: page,
             ),
-            itemBuilder: (context, e) => Card(
-              child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                leading: CircleAvatar(
-                  backgroundColor: statusColor(e.status).withValues(alpha: 0.12),
-                  child: Icon(Icons.devices_other, color: statusColor(e.status)),
-                ),
-                title: Text(e.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('${e.assetCode} · ${e.categoryName}'),
-                      Text(e.locationName, style: const TextStyle(color: Colors.grey, fontSize: 12)),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        children: [
-                          StatusChip(status: e.status, label: e.statusDisplay),
-                          StatusChip(status: e.condition, label: e.conditionDisplay),
-                        ],
-                      ),
-                    ],
+            itemBuilder: (context, e) {
+              final tone = AppTheme.tone(context, statusColor(e.status));
+              final muted = AppTheme.mutedOf(context);
+              return Card(
+                child: InkWell(
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => EquipmentDetailScreen(equipmentId: e.id)),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: tone.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(Icons.precision_manufacturing_outlined, color: tone),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(e.name,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.titleSmall?.copyWith(fontSize: 15)),
+                              const SizedBox(height: 2),
+                              Text('${e.assetCode} · ${e.categoryName}',
+                                  style: TextStyle(color: muted, fontSize: 13, fontWeight: FontWeight.w500)),
+                              Row(
+                                children: [
+                                  Icon(Icons.place_outlined, size: 14, color: muted),
+                                  const SizedBox(width: 3),
+                                  Expanded(
+                                    child: Text(e.locationName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(color: muted, fontSize: 13)),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  StatusChip(status: e.status, label: e.statusDisplay),
+                                  StatusChip(status: e.condition, label: e.conditionDisplay),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Semantics(
+                          label: '${e.availableQuantity} of ${e.totalQuantity} units available',
+                          excludeSemantics: true,
+                          child: Column(
+                            children: [
+                              Text('${e.availableQuantity}/${e.totalQuantity}',
+                                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                              Text('available', style: TextStyle(fontSize: 11, color: muted)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                trailing: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text('${e.availableQuantity}/${e.totalQuantity}',
-                        style: const TextStyle(fontWeight: FontWeight.bold)),
-                    const Text('units', style: TextStyle(fontSize: 11, color: Colors.grey)),
-                  ],
-                ),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => EquipmentDetailScreen(equipmentId: e.id)),
-                ),
-              ),
-            ),
+              );
+            },
           ),
         ),
       ],

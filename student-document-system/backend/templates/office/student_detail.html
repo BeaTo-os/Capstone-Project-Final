@@ -2,33 +2,77 @@
 {% load office_extras %}
 {% block title %}{{ student.username }}{% endblock %}
 {% block content %}
-<div class="my-6"><h4 class="mb-0 font-medium">{{ student.get_full_name|default:student.username }}</h4></div>
+<div class="my-6 flex justify-between items-center">
+  <h4 class="mb-0 font-medium">{{ student.get_full_name|default:student.username }}</h4>
+  {% if request.user.is_administrator %}
+  <div class="flex gap-2">
+    <button
+      type="button"
+      class="ti-btn ti-btn-primary-full !mb-0"
+      data-student-edit
+      data-edit-url="{% url 'office:student-edit' student.pk %}"
+      data-next="detail"
+      data-first-name="{{ student.first_name }}"
+      data-middle-name="{{ student.profile.middle_name }}"
+      data-last-name="{{ student.last_name }}"
+      data-email="{{ student.email }}"
+      data-course="{{ student.profile.course }}"
+      data-year="{{ student.profile.year_level }}"
+      data-username="{{ student.username }}"
+      data-contact="{{ student.profile.contact_number }}"
+      data-address="{{ student.profile.address }}"
+      data-active="{% if student.is_active %}1{% else %}0{% endif %}"
+    >Edit</button>
+    {% if student.is_active %}
+    <form method="post" action="{% url 'office:student-status' student.pk %}" data-swal-title="Deactivate student" data-swal="Request history will be kept." data-swal-confirm="Deactivate">
+      {% csrf_token %}
+      <button class="ti-btn ti-btn-danger-full !mb-0" type="submit">Deactivate</button>
+    </form>
+    {% else %}
+    <form method="post" action="{% url 'office:student-status' student.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="activate" value="1">
+      <button class="ti-btn ti-btn-success-full !mb-0" type="submit">Reactivate</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
 <div class="box">
-  <div class="box-header"><div class="box-title">Profile</div></div>
+  <div class="box-header"><div class="box-title">Student details</div></div>
   <div class="box-body">
-    <p>Student number: <strong>{{ student.profile.student_number|default:"—" }}</strong></p>
+    <p>First name: {{ student.first_name|default:"—" }}</p>
+    <p>Middle name: {{ student.profile.middle_name|default:"—" }}</p>
+    <p>Last name: {{ student.last_name|default:"—" }}</p>
+    <p>Email: {{ student.email|default:"—" }}</p>
     <p>Course: {{ student.profile.course|default:"—" }}</p>
     <p>Year: {{ student.profile.get_year_level_display|default:"—" }}</p>
+    <p>Username: {{ student.username }}</p>
+    <p>Account status: {% if student.is_active %}<span class="badge bg-outline-success">Active</span>{% else %}<span class="badge bg-outline-danger">Inactive</span>{% endif %}</p>
     <p>Contact: {{ student.profile.contact_number|default:"—" }}</p>
     <p>Address: {{ student.profile.address|default:"—" }}</p>
-    <p>Email: {{ student.email|default:"—" }}</p>
   </div>
 </div>
 <div class="box">
   <div class="box-header"><div class="box-title">Requests</div></div>
   <div class="box-body !p-0">
-    <table class="table min-w-full">
-      <thead><tr class="border-b"><th class="text-start">Number</th><th class="text-start">Document</th><th class="text-start">Status</th></tr></thead>
-      <tbody>
-        {% for item in requests %}
-        <tr class="border-b">
-          <td><a class="text-primary" href="{% url 'office:request-detail' item.pk %}">{{ item.request_number }}</a></td>
-          <td>{{ item.document_type.name }}</td>
-          <td><span class="badge {{ item.status|status_badge }}">{{ item.status|status_label }}</span></td>
-        </tr>
-        {% empty %}<tr><td colspan="3" class="p-4">No requests.</td></tr>{% endfor %}
-      </tbody>
-    </table>
+    <div class="table-responsive">
+      <table class="table min-w-full">
+        <thead><tr class="border-b"><th class="text-start">Number</th><th class="text-start">Document</th><th class="text-start">Status</th></tr></thead>
+        <tbody>
+          {% for item in requests %}
+          <tr class="border-b">
+            <td><a class="text-primary" href="{% url 'office:request-detail' item.pk %}?stage=all">{{ item.request_number }}</a></td>
+            <td>{{ item.document_type.name }}</td>
+            <td><span class="badge {{ item.status|status_badge }}">{{ item.status|status_label }}</span></td>
+          </tr>
+          {% empty %}<tr><td colspan="3" class="p-4">No requests.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
+{% if request.user.is_administrator %}
+{% include "office/includes/student_edit_modal.html" %}
+{% endif %}
 {% endblock %}

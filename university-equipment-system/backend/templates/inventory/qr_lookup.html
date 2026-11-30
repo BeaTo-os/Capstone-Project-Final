@@ -3,52 +3,72 @@
 {% block title %}QR Asset Lookup{% endblock %}
 
 {% block content %}
-  <div class="my-6">
-    <h4 class="mb-0 font-semibold text-lg">QR Identifier &amp; Asset Code Lookup</h4>
-    <p class="text-xs text-textmuted mb-0">Enter or scan a QR identifier (e.g., UEMS-EQP-...) or asset code to retrieve live equipment status.</p>
+  <div class="page-header-breadcrumb">
+    <div>
+      <h4>QR Identifier &amp; Asset Code Lookup</h4>
+      <p class="text-textmuted">Enter or scan a QR identifier (e.g., UEMS-EQP-...) or asset code to retrieve live equipment status.</p>
+    </div>
   </div>
 
-  <div class="box">
+  <div class="box uems-filters">
     <div class="box-body">
-      <form method="get" class="flex flex-col sm:flex-row gap-3">
-        <input type="text" name="code" value="{{ code }}" class="form-control" placeholder="Enter QR identifier or Asset Code (e.g. EQP-ENG-001)" autofocus>
-        <button type="submit" class="ti-btn ti-btn-primary-full whitespace-nowrap"><i class="ri-qr-code-line me-1"></i> Lookup Equipment</button>
+      <form method="get" class="uems-filter-form" role="search" aria-label="Equipment lookup">
+        <div class="uems-field uems-field--search">
+          <label for="lookup-code" class="form-label">QR identifier or asset code</label>
+          <div class="uems-input-icon">
+            <i class="lu-qr-code" aria-hidden="true"></i>
+            <input type="text" id="lookup-code" name="code" value="{{ code }}" class="form-control" placeholder="e.g. EQP-ENG-001" autofocus>
+          </div>
+        </div>
+        <div class="uems-filter-actions">
+          <button type="submit" class="ti-btn ti-btn-primary-full"><i class="lu-search" aria-hidden="true"></i> Lookup Equipment</button>
+        </div>
       </form>
     </div>
   </div>
 
   {% if equipment %}
     <div class="box">
-      <div class="box-header flex justify-between items-center">
+      <div class="box-header">
         <div>
-          <h4 class="box-title mb-0">{{ equipment.name }}</h4>
+          <h4 class="box-title">{{ equipment.name }}</h4>
           <span class="text-xs text-textmuted">{{ equipment.asset_code }} · {{ equipment.qr_identifier }}</span>
         </div>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
           {% include "partials/status_badge.html" with kind="condition" value=equipment.condition label=equipment.get_condition_display %}
           {% include "partials/status_badge.html" with kind="equipment_status" value=equipment.status label=equipment.get_status_display %}
         </div>
       </div>
-      <div class="box-body flex flex-col md:flex-row justify-between gap-4">
-        <div class="text-xs space-y-1">
-          <p><strong>Category:</strong> {{ equipment.category.name }}</p>
-          <p><strong>Location:</strong> {{ equipment.location.full_label }}</p>
-          <p><strong>Available Units:</strong> {{ equipment.available_quantity }} / {{ equipment.total_quantity }}</p>
+      <div class="box-body flex flex-col md:flex-row justify-between gap-5">
+        <dl class="uems-dl flex-1">
+          <div><dt>Category</dt><dd>{{ equipment.category.name }}</dd></div>
+          <div><dt>Location</dt><dd>{{ equipment.location.full_label }}</dd></div>
+          <div><dt>Available units</dt><dd>{{ equipment.available_quantity }} / {{ equipment.total_quantity }}</dd></div>
           {% if active_borrowing %}
-            <p class="text-primary"><strong>Active Borrowing:</strong> {{ active_borrowing.transaction_reference }} ({{ active_borrowing.borrower.display_name }})</p>
+            <div><dt>Active borrowing</dt><dd>{{ active_borrowing.transaction_reference }} ({{ active_borrowing.borrower.display_name }})</dd></div>
           {% endif %}
           {% if ready_reservation %}
-            <p class="text-info"><strong>Ready Reservation:</strong> {{ ready_reservation.reference_number }} ({{ ready_reservation.borrower.display_name }})</p>
+            <div><dt>Ready reservation</dt><dd>{{ ready_reservation.reference_number }} ({{ ready_reservation.borrower.display_name }})</dd></div>
+          {% endif %}
+        </dl>
+        <div class="uems-btn-stack">
+          <a href="{% url 'web:equipment_detail' equipment.pk %}" class="ti-btn ti-btn-primary-full">View Equipment</a>
+          {% if ready_reservation %}
+            <a href="{% url 'web:issuance_process' ready_reservation.pk %}" class="ti-btn ti-btn-success-full">Process Issuance</a>
+          {% endif %}
+          {% if active_borrowing %}
+            <a href="{% url 'web:return_process' active_borrowing.pk %}" class="ti-btn ti-btn-warning-full">Process Return</a>
           {% endif %}
         </div>
-        <div class="flex items-start gap-2 flex-wrap">
-          <a href="{% url 'web:equipment_detail' equipment.pk %}" class="ti-btn ti-btn-primary-full text-xs">View Equipment</a>
-          {% if ready_reservation %}
-            <a href="{% url 'web:issuance_process' ready_reservation.pk %}" class="ti-btn ti-btn-success-full text-white text-xs">Process Issuance</a>
-          {% endif %}
-          {% if active_borrowing %}
-            <a href="{% url 'web:return_process' active_borrowing.pk %}" class="ti-btn ti-btn-warning-full text-white text-xs">Process Return</a>
-          {% endif %}
+      </div>
+    </div>
+  {% elif code %}
+    <div class="box">
+      <div class="box-body">
+        <div class="uems-empty">
+          <span class="uems-empty__icon" aria-hidden="true"><i class="lu-search-x"></i></span>
+          <p class="uems-empty__title">No equipment found</p>
+          <p class="text-sm mb-0">Check the code and try again.</p>
         </div>
       </div>
     </div>

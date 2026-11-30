@@ -18,7 +18,26 @@ void main() {
     expect(request.requestNumber, "REQ-2026-00001");
     expect(request.documentTypeName, "Certificate of Enrollment");
     expect(request.canUpload, isFalse);
+    expect(request.isReadyForRelease, isTrue);
     expect(statusLabel(request.status), "Ready for Release");
+    expect(
+      request.releaseInstructionsBanner,
+      "Release Instructions: Bring a valid ID to the Records Office.",
+    );
+  });
+
+  test("ready request falls back when API returns generic tracking text", () {
+    final request = DocumentRequest.fromJson({
+      "id": 9,
+      "request_number": "REQ-2026-00003",
+      "document_type_name": "Certificate of Enrollment",
+      "copies": 1,
+      "purpose": "Enrollment",
+      "status": "ready_for_release",
+      "release_instructions": "Track this request for updates from the Records Office.",
+    });
+    expect(request.releaseInstructionsBanner!.startsWith("Release Instructions:"), isTrue);
+    expect(request.releaseInstructionsBanner!.contains("Track this request"), isFalse);
   });
 
   test("parses history and attachments on a detail payload", () {
@@ -45,5 +64,22 @@ void main() {
     expect(request.canUpload, isTrue);
     expect(request.attachments.single.originalName, "id.pdf");
     expect(request.history.single.toStatus, "submitted");
+  });
+
+  test("UserAccount role helpers separate student, staff, and admin", () {
+    final student = UserAccount.fromJson({"id": 1, "username": "stu", "role": "student"});
+    final staff = UserAccount.fromJson({"id": 2, "username": "stf", "role": "staff"});
+    final admin = UserAccount.fromJson({"id": 3, "username": "adm", "role": "admin"});
+
+    expect(student.isStudent, isTrue);
+    expect(student.isStaff, isFalse);
+
+    expect(staff.isRecordsStaff, isTrue);
+    expect(staff.isAdmin, isFalse);
+    expect(staff.isStaff, isTrue);
+
+    expect(admin.isAdmin, isTrue);
+    expect(admin.isRecordsStaff, isFalse);
+    expect(admin.isStaff, isTrue);
   });
 }

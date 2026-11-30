@@ -1,23 +1,36 @@
 {% if page_obj.paginator.num_pages > 1 %}
-  <div class="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-defaultborder no-print">
-    <div class="text-xs text-textmuted">
-      Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }} record(s)
+  <div class="uems-pagination no-print">
+    <div>
+      Showing <strong class="text-defaulttextcolor">{{ page_obj.start_index }}–{{ page_obj.end_index }}</strong>
+      of <strong class="text-defaulttextcolor">{{ page_obj.paginator.count }}</strong> record{{ page_obj.paginator.count|pluralize }}
     </div>
     <nav aria-label="Pagination">
-      <ul class="ti-pagination mb-0 flex items-center gap-1">
-        {% if page_obj.has_previous %}
-          <li class="page-item">
-            <a class="page-link !py-1 !px-2.5 text-xs" href="?page={{ page_obj.previous_page_number }}{% for k, v in request.GET.items %}{% if k != 'page' and v %}&{{ k }}={{ v|urlencode }}{% endif %}{% endfor %}">Prev</a>
-          </li>
-        {% endif %}
-        <li class="page-item active">
-          <span class="page-link !py-1 !px-2.5 text-xs">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+      <ul class="flex items-center gap-2 mb-0 list-none">
+        <li>
+          {% if page_obj.has_previous %}
+            <a class="ti-btn ti-btn-sm ti-btn-light" aria-label="Previous page"
+               href="?page={{ page_obj.previous_page_number }}{% for k, v in request.GET.items %}{% if k != 'page' and v %}&{{ k }}={{ v|urlencode }}{% endif %}{% endfor %}">
+              <i class="lu-chevron-left" aria-hidden="true"></i> Prev
+            </a>
+          {% else %}
+            <span class="ti-btn ti-btn-sm ti-btn-light" aria-disabled="true"><i class="lu-chevron-left" aria-hidden="true"></i> Prev</span>
+          {% endif %}
         </li>
-        {% if page_obj.has_next %}
-          <li class="page-item">
-            <a class="page-link !py-1 !px-2.5 text-xs" href="?page={{ page_obj.next_page_number }}{% for k, v in request.GET.items %}{% if k != 'page' and v %}&{{ k }}={{ v|urlencode }}{% endif %}{% endfor %}">Next</a>
-          </li>
-        {% endif %}
+        <li>
+          <span class="px-2 font-semibold text-defaulttextcolor" aria-current="page">
+            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+          </span>
+        </li>
+        <li>
+          {% if page_obj.has_next %}
+            <a class="ti-btn ti-btn-sm ti-btn-light" aria-label="Next page"
+               href="?page={{ page_obj.next_page_number }}{% for k, v in request.GET.items %}{% if k != 'page' and v %}&{{ k }}={{ v|urlencode }}{% endif %}{% endfor %}">
+              Next <i class="lu-chevron-right" aria-hidden="true"></i>
+            </a>
+          {% else %}
+            <span class="ti-btn ti-btn-sm ti-btn-light" aria-disabled="true">Next <i class="lu-chevron-right" aria-hidden="true"></i></span>
+          {% endif %}
+        </li>
       </ul>
     </nav>
   </div>

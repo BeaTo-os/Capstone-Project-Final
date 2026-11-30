@@ -1,18 +1,16 @@
 {% extends "office/base.html" %}
-{% block title %}Add staff{% endblock %}
+{% block title %}{% if form.instance.pk %}Edit staff{% else %}Add staff{% endif %}{% endblock %}
 {% block content %}
-<div class="my-6"><h4 class="mb-0 font-medium">Create staff account</h4></div>
+<div class="my-6"><h4 class="mb-0 font-medium">{% if form.instance.pk %}Edit staff{% else %}Create staff account{% endif %}</h4></div>
 <div class="box">
   <div class="box-body">
-    <form method="post">{% csrf_token %}
-      {% for field in form %}
-      <div class="mb-3">
-        <label class="form-label">{{ field.label }}</label>
-        {{ field }}
-        {% if field.errors %}<div class="text-danger text-sm">{{ field.errors.0 }}</div>{% endif %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% include "office/includes/form_fields.html" %}
+      <div class="office-form-actions">
+        <button class="ti-btn ti-btn-primary-full !mb-0" type="submit">Save</button>
+        <a class="ti-btn ti-btn-light !mb-0" href="{% if form.instance.pk %}{% url 'office:staff-detail' form.instance.pk %}{% else %}{% url 'office:staff' %}{% endif %}">Cancel</a>
       </div>
-      {% endfor %}
-      <button class="ti-btn ti-btn-primary-full">Save</button>
     </form>
   </div>
 </div>

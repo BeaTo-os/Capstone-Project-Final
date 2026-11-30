@@ -16,10 +16,20 @@ from borrowing.models import BorrowingTransaction
 from borrowing.services import sync_overdue_transactions
 from inventory.models import Equipment
 from notifications.models import Notification
-from reports.models import AuditLog
 from reports.services import get_dashboard_kpis
 from reservations.models import Reservation
+from web.dashboard_data import (
+    annotate_pending_queue,
+    build_activity_feed,
+    build_category_rows,
+    build_status_breakdown,
+)
 from web.forms import LoginForm, ProfileForm
+
+PENDING_QUEUE_LIMIT = 8
+ACTIVE_BORROWINGS_LIMIT = 8
+OVERDUE_ALERT_LIMIT = 6
+ACTIVITY_LIMIT = 6
 
 
 def login_view(request):
@@ -72,44 +82,37 @@ def dashboard_view(request):
     res_qs = get_authorized_reservations_queryset(request.user)
     brw_qs = get_authorized_borrowings_queryset(request.user)
 
-    pending_queue = (
+    # Pending queue: genuinely PENDING records only. Requests whose start time has
+    # already passed are flagged for review, never auto-approved/rejected/cancelled.
+    pending_queue = annotate_pending_queue(
         res_qs.filter(status=Reservation.Status.PENDING)
         .select_related("borrower", "equipment", "equipment__location")
-        .order_by("requested_start")[:8]
-    )
-    active_borrowings = (
-        brw_qs.filter(status__in=[BorrowingTransaction.Status.ACTIVE, BorrowingTransaction.Status.OVERDUE])
-        .select_related("borrower", "equipment", "issuing_custodian")
-        .order_by("expected_return_at")[:8]
-    )
-    overdue_alerts = (
-        brw_qs.filter(status=BorrowingTransaction.Status.OVERDUE)
-        .select_related("borrower", "equipment")
-        .order_by("expected_return_at")[:6]
-    )
-    recent_transactions = (
-        AuditLog.objects.select_related("actor")
-        .order_by("-created_at")[:10]
+        .order_by("requested_start")[:PENDING_QUEUE_LIMIT]
     )
 
-    category_stats = list(
-        eq_qs.values("category__name")
-        .annotate(count=Count("id"))
-        .order_by("-count", "category__name")[:8]
+    # Open borrowings only: a returned transaction can never appear as active/overdue.
+    open_borrowings = brw_qs.filter(
+        status__in=[BorrowingTransaction.Status.ACTIVE, BorrowingTransaction.Status.OVERDUE],
+        actual_return_at__isnull=True,
     )
+    active_borrowings = open_borrowings.select_related(
+        "borrower", "equipment", "issuing_custodian"
+    ).order_by("expected_return_at")[:ACTIVE_BORROWINGS_LIMIT]
+    overdue_alerts = (
+        open_borrowings.filter(status=BorrowingTransaction.Status.OVERDUE)
+        .select_related("borrower", "equipment")
+        .order_by("expected_return_at")[:OVERDUE_ALERT_LIMIT]
+    )
+
+    recent_activity = build_activity_feed(
+        request.user, eq_qs=eq_qs, res_qs=res_qs, brw_qs=brw_qs, limit=ACTIVITY_LIMIT
+    )
+
+    status_breakdown = build_status_breakdown(kpis)
     status_chart = {
-        "labels": ["Available", "Reserved", "Borrowed", "Under Maintenance", "Inactive"],
-        "series": [
-            kpis["available_equipment"],
-            kpis["reserved_equipment"],
-            kpis["borrowed_equipment"],
-            kpis["under_maintenance"],
-            kpis["inactive_equipment"],
-        ],
-    }
-    category_chart = {
-        "labels": [c["category__name"] for c in category_stats],
-        "series": [c["count"] for c in category_stats],
+        "labels": [row["label"] for row in status_breakdown],
+        "series": [row["count"] for row in status_breakdown],
+        "colors": [row["color"] for row in status_breakdown],
     }
 
     return render(
@@ -117,12 +120,17 @@ def dashboard_view(request):
         "dashboard/index.html",
         {
             "kpis": kpis,
+            "on_time_borrowings": kpis["active_borrowings"] - kpis["overdue_transactions"],
             "pending_queue": pending_queue,
+            "pending_queue_limit": PENDING_QUEUE_LIMIT,
             "active_borrowings": active_borrowings,
+            "active_borrowings_limit": ACTIVE_BORROWINGS_LIMIT,
             "overdue_alerts": overdue_alerts,
-            "recent_transactions": recent_transactions,
+            "overdue_alert_limit": OVERDUE_ALERT_LIMIT,
+            "recent_activity": recent_activity,
+            "status_breakdown": status_breakdown,
+            "category_summary": build_category_rows(eq_qs),
             "status_chart_json": json.dumps(status_chart),
-            "category_chart_json": json.dumps(category_chart),
         },
     )
 
@@ -144,6 +152,13 @@ def borrower_portal_view(request):
     available_equipment = Equipment.objects.filter(
         is_active=True, status=Equipment.Status.AVAILABLE
     ).select_related("category", "location")[:12]
+    borrowing_counts = BorrowingTransaction.objects.filter(borrower=request.user).aggregate(
+        active=Count("id", filter=Q(status=BorrowingTransaction.Status.ACTIVE)),
+        overdue=Count("id", filter=Q(status=BorrowingTransaction.Status.OVERDUE)),
+    )
+    pending_count = Reservation.objects.filter(
+        borrower=request.user, status=Reservation.Status.PENDING
+    ).count()
     return render(
         request,
         "dashboard/borrower_portal.html",
@@ -152,6 +167,9 @@ def borrower_portal_view(request):
             "my_borrowings": my_borrowings,
             "my_notifications": my_notifications,
             "available_equipment": available_equipment,
+            "active_count": borrowing_counts["active"],
+            "overdue_count": borrowing_counts["overdue"],
+            "pending_count": pending_count,
         },
     )
 

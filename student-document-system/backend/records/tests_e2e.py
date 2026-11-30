@@ -1,5 +1,8 @@
+import tempfile
+
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
 from rest_framework import status
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
@@ -16,6 +19,8 @@ class TokenAuthEndToEndTests(APITestCase):
     """Mimics the Flutter app: Token header, student request, staff processing."""
 
     def setUp(self):
+        media_dir = self.enterContext(tempfile.TemporaryDirectory())
+        self.enterContext(override_settings(MEDIA_ROOT=media_dir))
         self.staff = User.objects.create_user(
             username="window2",
             password="StaffPass123",
@@ -25,6 +30,11 @@ class TokenAuthEndToEndTests(APITestCase):
         )
         self.staff.profile.employee_id = "EMP-E2E"
         self.staff.profile.save()
+        self.admin = User.objects.create_user(
+            username="e2e-admin",
+            password="AdminPass123",
+            role=User.Role.ADMIN,
+        )
         self.document_type = DocumentType.objects.create(
             code="coe",
             name="Certificate of Enrollment",
@@ -108,6 +118,14 @@ class TokenAuthEndToEndTests(APITestCase):
         mine = self.client.get("/api/requests/")
         self.assertEqual(mine.data["count"], 1)
 
+        self._token_login("e2e-admin", "AdminPass123")
+        assign = self.client.post(
+            f"/api/requests/{request_id}/assign/",
+            {"staff_id": self.staff.id, "notes": "Window 2"},
+            format="json",
+        )
+        self.assertEqual(assign.status_code, status.HTTP_200_OK)
+
         self._token_login("window2", "StaffPass123")
         verify = self.client.post(
             f"/api/requests/{request_id}/verify/",
@@ -116,20 +134,16 @@ class TokenAuthEndToEndTests(APITestCase):
         )
         self.assertEqual(verify.data["status"], RequestStatus.FOR_PROCESSING)
 
-        assign = self.client.post(
-            f"/api/requests/{request_id}/assign/",
-            {"staff_id": self.staff.id, "notes": "Window 2"},
-            format="json",
-        )
-        self.assertEqual(assign.status_code, status.HTTP_200_OK)
-
         ready = self.client.post(
             f"/api/requests/{request_id}/status/",
-            {"status": RequestStatus.READY_FOR_RELEASE, "notes": "Printed"},
+            {
+                "status": RequestStatus.READY_FOR_RELEASE,
+                "notes": "Claim at Window 2, bring valid school ID",
+            },
             format="json",
         )
         self.assertEqual(ready.data["status"], RequestStatus.READY_FOR_RELEASE)
-        self.assertIn("ready for release", ready.data["release_instructions"].lower())
+        self.assertIn("window 2", ready.data["release_instructions"].lower())
 
         release = self.client.post(
             f"/api/requests/{request_id}/release/",
@@ -142,6 +156,7 @@ class TokenAuthEndToEndTests(APITestCase):
         )
         self.assertEqual(release.status_code, status.HTTP_201_CREATED)
 
+        self._token_login("bea", "StrongPass123")
         blocked_upload = self.client.post(
             f"/api/requests/{request_id}/attachments/",
             {
@@ -152,7 +167,6 @@ class TokenAuthEndToEndTests(APITestCase):
         )
         self.assertEqual(blocked_upload.status_code, status.HTTP_400_BAD_REQUEST)
 
-        self._token_login("bea", "StrongPass123")
         detail = self.client.get(f"/api/requests/{request_id}/")
         self.assertEqual(detail.data["status"], RequestStatus.RELEASED)
         self.assertIn("released", detail.data["release_instructions"].lower())
@@ -199,6 +213,14 @@ class TokenAuthEndToEndTests(APITestCase):
             },
             format="json",
         )
+        self._token_login("e2e-admin", "AdminPass123")
+        assign = self.client.post(
+            f"/api/requests/{created.data['id']}/assign/",
+            {"staff_id": self.staff.id, "notes": "Triage"},
+            format="json",
+        )
+        self.assertEqual(assign.status_code, status.HTTP_200_OK)
+
         self._token_login("window2", "StaffPass123")
         reject = self.client.post(
             f"/api/requests/{created.data['id']}/verify/",

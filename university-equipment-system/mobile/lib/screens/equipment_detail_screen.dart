@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../config/theme.dart';
 import '../models/models.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_client.dart';
@@ -36,7 +37,7 @@ class EquipmentDetailScreen extends StatelessWidget {
           return base;
         },
         builder: (context, e, reload) => ListView(
-          padding: const EdgeInsets.all(12),
+          padding: AppSpacing.cardList,
           children: [
             Card(
               child: Padding(
@@ -58,9 +59,15 @@ class EquipmentDetailScreen extends StatelessWidget {
                           ),
                         ),
                       ),
-                    Text(e.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                    Text(e.name, style: Theme.of(context).textTheme.titleLarge),
                     const SizedBox(height: 4),
-                    Text(e.assetCode, style: const TextStyle(color: Colors.grey)),
+                    Row(children: [
+                      Icon(Icons.qr_code_2, size: AppIcon.sm, color: Theme.of(context).colorScheme.primary),
+                      const SizedBox(width: 6),
+                      Text(e.assetCode,
+                          style: TextStyle(
+                              color: AppTheme.mutedOf(context), fontWeight: FontWeight.w600, letterSpacing: 0.3)),
+                    ]),
                     const SizedBox(height: 10),
                     Wrap(spacing: 8, runSpacing: 6, children: [
                       StatusChip(status: e.status, label: e.statusDisplay),
@@ -80,7 +87,7 @@ class EquipmentDetailScreen extends StatelessWidget {
             ),
             if (user.isBorrower || user.isStaff)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
                 child: FilledButton.icon(
                   key: const Key('reserve_button'),
                   onPressed: e.isReservable
@@ -110,10 +117,10 @@ class EquipmentDetailScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Active borrowings', style: TextStyle(fontWeight: FontWeight.bold)),
+              Text('Active borrowings', style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
               if (e.activeBorrowings.isEmpty)
-                const Text('No active borrowings.', style: TextStyle(color: Colors.grey)),
+                Text('No active borrowings.', style: TextStyle(color: AppTheme.mutedOf(context))),
               for (final b in e.activeBorrowings)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -139,10 +146,10 @@ class EquipmentDetailScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Upcoming / pending reservations', style: TextStyle(fontWeight: FontWeight.bold)),
+              Text('Upcoming / pending reservations', style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
               if (e.upcomingReservations.isEmpty)
-                const Text('No reservations on hold.', style: TextStyle(color: Colors.grey)),
+                Text('No reservations on hold.', style: TextStyle(color: AppTheme.mutedOf(context))),
               for (final r in e.upcomingReservations)
                 ListTile(
                   contentPadding: EdgeInsets.zero,

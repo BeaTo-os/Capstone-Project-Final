@@ -46,7 +46,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
         height: 54,
         child: ListView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
           children: [
             for (final entry in reservationStatusFilters.entries)
               Padding(
@@ -63,34 +63,21 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
           ],
         ),
       ),
-      itemBuilder: (context, r) => Card(
-        child: ListTile(
-          contentPadding: const EdgeInsets.all(14),
-          title: Row(
-            children: [
-              Expanded(child: Text(r.reference, style: const TextStyle(fontWeight: FontWeight.bold))),
-              StatusChip(status: r.status, label: r.statusDisplay),
-            ],
-          ),
-          subtitle: Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('${r.equipmentName} (${r.assetCode}) × ${r.quantity}'),
-                if (context.read<AuthProvider>().user!.isStaff) Text('Borrower: ${r.borrowerName}'),
-                Text('${fmtDateTime(r.start)} → ${fmtDateTime(r.end)}',
-                    style: const TextStyle(fontSize: 12, color: Colors.grey)),
-              ],
-            ),
-          ),
-          onTap: () async {
-            await Navigator.of(context).push<bool>(
-              MaterialPageRoute(builder: (_) => ReservationDetailScreen(reservationId: r.id)),
-            );
-            _listKey.currentState?.refresh();
-          },
-        ),
+      itemBuilder: (context, r) => RecordCard(
+        reference: r.reference,
+        status: StatusChip(status: r.status, label: r.statusDisplay),
+        title: '${r.equipmentName} × ${r.quantity}',
+        meta: [
+          MetaLine(Icons.qr_code_2, r.assetCode),
+          if (context.read<AuthProvider>().user!.isStaff) MetaLine(Icons.person_outline, r.borrowerName),
+          MetaLine(Icons.schedule, '${fmtDateTime(r.start)} → ${fmtDateTime(r.end)}'),
+        ],
+        onTap: () async {
+          await Navigator.of(context).push<bool>(
+            MaterialPageRoute(builder: (_) => ReservationDetailScreen(reservationId: r.id)),
+          );
+          _listKey.currentState?.refresh();
+        },
       ),
     );
   }
@@ -169,7 +156,7 @@ class _ReservationDetailScreenState extends State<ReservationDetailScreen> {
           key: ValueKey(_reloadToken),
           loader: () => api.reservationDetail(widget.reservationId),
           builder: (context, r, reload) => ListView(
-            padding: const EdgeInsets.all(12),
+            padding: AppSpacing.cardList,
             children: [
               Card(
                 child: Padding(
@@ -177,13 +164,9 @@ class _ReservationDetailScreenState extends State<ReservationDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(r.reference, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                          ),
-                          StatusChip(status: r.status, label: r.statusDisplay),
-                        ],
+                      DetailHeader(
+                        title: r.reference,
+                        status: StatusChip(status: r.status, label: r.statusDisplay),
                       ),
                       const Divider(height: 24),
                       InfoRow('Equipment', '${r.equipmentName} (${r.assetCode})'),
@@ -208,7 +191,7 @@ class _ReservationDetailScreenState extends State<ReservationDetailScreen> {
               if (r.borrowingId != null)
                 Card(
                   child: ListTile(
-                    leading: const Icon(Icons.swap_horiz),
+                    leading: Icon(Icons.swap_horiz, color: Theme.of(context).colorScheme.primary),
                     title: const Text('View borrowing transaction'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context).push<bool>(
@@ -217,7 +200,7 @@ class _ReservationDetailScreenState extends State<ReservationDetailScreen> {
                   ),
                 ),
               Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(AppSpacing.lg),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -427,12 +410,27 @@ class _ReservationFormScreenState extends State<ReservationFormScreen> {
       appBar: AppBar(title: const Text('Reserve Equipment')),
       body: Form(
         key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
+        child: SingleChildScrollView(
+          padding: AppSpacing.page,
+          child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(widget.equipment.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            Text(widget.equipment.assetCode, style: const TextStyle(color: Colors.grey)),
-            const SizedBox(height: 16),
+            Card(
+              margin: EdgeInsets.zero,
+              color: Theme.of(context).colorScheme.primaryContainer,
+              child: ListTile(
+                leading: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: AppTheme.primary, borderRadius: BorderRadius.circular(12)),
+                  child: const Icon(Icons.precision_manufacturing_outlined, color: AppTheme.onPrimaryFill),
+                ),
+                title: Text(widget.equipment.name,
+                    maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium),
+                subtitle: Text(widget.equipment.assetCode),
+              ),
+            ),
+            FormSection(title: 'Schedule', hint: 'When do you need the equipment?', children: [
             _DateTile(
               label: 'Start',
               value: _start,
@@ -447,7 +445,6 @@ class _ReservationFormScreenState extends State<ReservationFormScreen> {
                 }
               },
             ),
-            const SizedBox(height: 10),
             _DateTile(
               label: 'End',
               value: _end,
@@ -462,11 +459,14 @@ class _ReservationFormScreenState extends State<ReservationFormScreen> {
               },
             ),
             if (_dateError != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(_dateError!, key: const Key('date_error'), style: const TextStyle(color: AppTheme.danger)),
+              InlineBanner(
+                icon: Icons.error_outline,
+                color: Theme.of(context).colorScheme.error,
+                text: _dateError!,
+                textKey: const Key('date_error'),
               ),
-            const SizedBox(height: 14),
+            ]),
+            FormSection(title: 'Details', children: [
             TextFormField(
               key: const Key('quantity_field'),
               controller: _qty,
@@ -477,15 +477,19 @@ class _ReservationFormScreenState extends State<ReservationFormScreen> {
               validator: (v) => Validators.positiveInt(v, max: widget.equipment.totalQuantity),
               onChanged: (_) => setState(() => _availability = null),
             ),
-            const SizedBox(height: 14),
             TextFormField(
               key: const Key('purpose_field'),
               controller: _purpose,
               maxLines: 3,
-              decoration: const InputDecoration(labelText: 'Borrowing purpose', alignLabelWithHint: true),
+              decoration: const InputDecoration(
+                labelText: 'Borrowing purpose',
+                hintText: 'e.g. Signal analysis for lab activity',
+                alignLabelWithHint: true,
+              ),
               validator: (v) => Validators.minLength(v, 3, 'Purpose'),
             ),
-            const SizedBox(height: 16),
+            ]),
+            const SizedBox(height: AppSpacing.xl),
             OutlinedButton.icon(
               key: const Key('check_availability'),
               onPressed: _checking ? null : _check,
@@ -496,23 +500,15 @@ class _ReservationFormScreenState extends State<ReservationFormScreen> {
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
             ),
             if (_availability != null)
-              Container(
-                margin: const EdgeInsets.only(top: 12),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: (available ? AppTheme.success : AppTheme.danger).withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Row(
-                  children: [
-                    Icon(available ? Icons.check_circle : Icons.warning_amber,
-                        color: available ? AppTheme.success : AppTheme.danger),
-                    const SizedBox(width: 10),
-                    Expanded(child: Text(_availability!['reason']?.toString() ?? '')),
-                  ],
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.md),
+                child: InlineBanner(
+                  icon: available ? Icons.check_circle_outline : Icons.warning_amber_rounded,
+                  color: available ? AppTheme.success : AppTheme.danger,
+                  text: _availability!['reason']?.toString() ?? '',
                 ),
               ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpacing.lg),
             FilledButton(
               key: const Key('submit_reservation'),
               onPressed: _submitting ? null : _submit,
@@ -521,12 +517,13 @@ class _ReservationFormScreenState extends State<ReservationFormScreen> {
                   : const Text('Submit Reservation'),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Availability is always re-validated by the server when you submit.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: Colors.grey),
+              style: TextStyle(fontSize: 12, color: AppTheme.mutedOf(context)),
             ),
           ],
+          ),
         ),
       ),
     );

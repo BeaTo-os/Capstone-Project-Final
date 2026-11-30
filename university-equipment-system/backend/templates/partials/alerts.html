@@ -1,12 +1,15 @@
 {% if messages %}
-  <div class="space-y-2 mt-4 no-print">
+  <div class="mt-4 no-print" role="status" aria-live="polite">
     {% for message in messages %}
-      <div class="alert {% if 'error' in message.tags %}alert-danger bg-danger/10 text-danger border border-danger/20{% elif 'warning' in message.tags %}alert-warning bg-warning/10 text-warning border border-warning/20{% elif 'success' in message.tags %}alert-success bg-success/10 text-success border border-success/20{% else %}alert-info bg-info/10 text-info border border-info/20{% endif %} rounded-md px-4 py-3 flex items-center justify-between text-sm" role="alert">
-        <span>{{ message }}</span>
-        <button type="button" class="ms-4 text-xs opacity-70 hover:opacity-100" onclick="this.parentElement.remove()">
-          <i class="fe fe-x"></i>
-        </button>
-      </div>
+      {% if 'error' in message.tags %}
+        {% include "partials/_flash.html" with tone="danger" icon="lu-circle-alert" alert_role="alert" %}
+      {% elif 'warning' in message.tags %}
+        {% include "partials/_flash.html" with tone="warning" icon="lu-triangle-alert" %}
+      {% elif 'success' in message.tags %}
+        {% include "partials/_flash.html" with tone="success" icon="lu-circle-check" %}
+      {% else %}
+        {% include "partials/_flash.html" with tone="info" icon="lu-info" %}
+      {% endif %}
     {% endfor %}
   </div>
 {% endif %}

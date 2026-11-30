@@ -7,33 +7,41 @@ class StatusChip extends StatelessWidget {
 
   final String status;
 
-  Color get _color {
+  /// Editorial Botanical: (background, text, border) per workflow status.
+  (Color, Color, Color) get _colors {
     switch (status) {
-      case "submitted":
-        return const Color(0xFF1565C0);
-      case "under_verification":
-        return const Color(0xFF6A1B9A);
-      case "for_processing":
-        return const Color(0xFFEF6C00);
-      case "ready_for_release":
-        return const Color(0xFF2E7D32);
-      case "released":
-        return const Color(0xFF00695C);
+      case "submitted": // muted stone
+        return (const Color(0xFFE7E3D8), const Color(0xFF5C5647), const Color(0xFFC9C3B1));
+      case "under_verification": // warm ochre (light)
+        return (const Color(0xFFF6E6BF), const Color(0xFF7A5410), const Color(0xFFE3C985));
+      case "for_processing": // warm ochre / amber
+        return (const Color(0xFFE2B85C), const Color(0xFF4A3208), const Color(0xFFC9993A));
+      case "ready_for_release": // forest tint with forest outline
+        return (const Color(0xFFDFE9D9), const Color(0xFF103324), const Color(0xFF4F7A58));
+      case "released": // forest green
+        return (const Color(0xFF103324), const Color(0xFFF5EFE2), const Color(0xFF103324));
       case "rejected":
-        return const Color(0xFFC62828);
+      case "returned": // soft coral
+        return (const Color(0xFFF6CDC3), const Color(0xFF7D2A1B), const Color(0xFFE59B8B));
       default:
-        return Colors.blueGrey;
+        return (const Color(0xFFD8C8AE), const Color(0xFF103324), const Color(0xFFD8C8AE));
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Chip(
-      label: Text(statusLabel(status)),
-      backgroundColor: _color.withValues(alpha: 0.12),
-      labelStyle: TextStyle(color: _color, fontWeight: FontWeight.w600),
-      side: BorderSide(color: _color.withValues(alpha: 0.3)),
-      visualDensity: VisualDensity.compact,
+    final (background, foreground, border) = _colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: border),
+      ),
+      child: Text(
+        statusLabel(status),
+        style: TextStyle(color: foreground, fontWeight: FontWeight.w700, fontSize: 11),
+      ),
     );
   }
 }

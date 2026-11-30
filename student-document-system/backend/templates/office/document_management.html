@@ -1,0 +1,106 @@
+{% extends "office/base.html" %}
+{% load office_extras %}
+{% block title %}Document Management{% endblock %}
+{% block content %}
+<div class="my-6 page-header-breadcrumb">
+  <h4 class="mb-0 text-defaulttextcolor font-medium">Document Management</h4>
+  <p class="text-textmuted mb-0">
+    Administrator assigns Submitted requests and monitors status. Assigned records personnel verify, process, and release.
+  </p>
+</div>
+
+<div class="box mb-6">
+  <div class="box-body !py-3">
+    <div class="flex flex-wrap gap-2">
+      {% for key, meta in stages.items %}
+      <a
+        href="{% url 'office:document-management' %}?stage={{ key }}{% if query %}&q={{ query }}{% endif %}{% if student_query %}&student={{ student_query }}{% endif %}{% if current_document_type %}&document_type={{ current_document_type }}{% endif %}"
+        class="ti-btn office-stage-tab !mb-0 {% if current_stage == key %}ti-btn-primary-full{% else %}ti-btn-light{% endif %}"
+      >
+        {{ meta.label }}
+        <span class="ms-1 badge {% if current_stage == key %}bg-white/20 text-white{% else %}bg-outline-primary{% endif %}">{{ tab_counts|get_item:key }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="box">
+  <div class="box-header">
+    <div class="box-title">{{ stage_meta.label }}</div>
+    <form method="get" class="office-staff-filters">
+      <input type="hidden" name="stage" value="{{ current_stage }}">
+      {% if show_search_filters %}
+      <input type="search" name="q" value="{{ query }}" class="form-control" placeholder="Request number">
+      <input type="search" name="student" value="{{ student_query }}" class="form-control" placeholder="Student name or number">
+      {% endif %}
+      <select name="document_type" class="form-control">
+        <option value="">All document types</option>
+        {% for type in document_types %}
+        <option value="{{ type.pk }}" {% if current_document_type == type.pk|stringformat:"s" %}selected{% endif %}>{{ type.name }}</option>
+        {% endfor %}
+      </select>
+      {% if show_status_filter %}
+      <select name="status" class="form-control">
+        <option value="">All statuses</option>
+        {% for value, label in status_choices %}
+        <option value="{{ value }}" {% if current_status == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      {% endif %}
+      {% if show_sort_filter %}
+      <select name="sort" class="form-control">
+        <option value="-submitted_at" {% if current_sort == "-submitted_at" %}selected{% endif %}>Newest first</option>
+        <option value="submitted_at" {% if current_sort == "submitted_at" %}selected{% endif %}>Oldest first</option>
+        <option value="request_number" {% if current_sort == "request_number" %}selected{% endif %}>Request number A-Z</option>
+        <option value="-request_number" {% if current_sort == "-request_number" %}selected{% endif %}>Request number Z-A</option>
+        <option value="status" {% if current_sort == "status" %}selected{% endif %}>Status A-Z</option>
+        <option value="-status" {% if current_sort == "-status" %}selected{% endif %}>Status Z-A</option>
+      </select>
+      {% endif %}
+      <button class="ti-btn ti-btn-primary-full !mb-0" type="submit">Apply</button>
+    </form>
+  </div>
+  <div class="box-body !p-0">
+    <div class="table-responsive">
+      <table class="table whitespace-nowrap min-w-full">
+        <thead>
+          <tr class="border-b border-defaultborder">
+            <th class="text-start">Request number</th>
+            <th class="text-start">Student</th>
+            <th class="text-start">Document type</th>
+            <th class="text-start">Date requested</th>
+            <th class="text-start">Status</th>
+            <th class="text-start">Assigned</th>
+            <th class="text-start">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in requests %}
+          <tr class="border-b border-defaultborder">
+            <td class="font-semibold">{{ item.request_number }}</td>
+            <td>{{ item.student.get_full_name|default:item.student.username }}</td>
+            <td>{{ item.document_type.name }}</td>
+            <td>{{ item.submitted_at|date:"M d, Y H:i" }}</td>
+            <td><span class="badge {{ item.status|status_badge }}">{{ item.status|status_label }}</span></td>
+            <td>{{ item.assigned_to|default:"—" }}</td>
+            <td>
+              {% if is_admin and current_stage == "released" %}
+              <a class="text-primary" href="{% url 'office:request-detail' item.pk %}?stage=released">View</a>
+              {% elif is_admin %}
+              <a class="text-primary" href="{% url 'office:request-detail' item.pk %}?stage={% if item.status == 'submitted' %}triage{% else %}all{% endif %}">{% if item.status == 'submitted' %}Assign{% else %}View{% endif %}</a>
+              {% else %}
+              <a class="text-primary" href="{% url 'office:request-detail' item.pk %}?stage={{ current_stage }}">{{ action_label }}</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" class="text-center p-4 text-textmuted">No requests in this stage.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "office/includes/pagination.html" %}
+</div>
+{% endblock %}

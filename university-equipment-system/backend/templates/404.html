@@ -1,11 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Page Not Found{% endblock %}
 {% block content %}
-  <div class="box my-10 max-w-lg mx-auto text-center">
-    <div class="box-body py-10 space-y-3">
-      <h2 class="text-3xl font-bold text-primary">404 — Not Found</h2>
-      <p class="text-xs text-textmuted">The requested record or page could not be found.</p>
-      <a href="{% url 'web:dashboard' %}" class="ti-btn ti-btn-primary-full text-xs">Return to Dashboard</a>
+  <div class="box uems-error-page">
+    <div class="box-body">
+      <div class="uems-empty">
+        <span class="uems-empty__icon" aria-hidden="true"><i class="lu-search-x"></i></span>
+        <h2 class="uems-error-page__title">Page not found</h2>
+        <p class="uems-error-page__text">The requested record or page could not be found.</p>
+        <a href="{% url 'web:dashboard' %}" class="ti-btn ti-btn-primary-full"><i class="lu-house" aria-hidden="true"></i> Return to Dashboard</a>
+      </div>
     </div>
   </div>
 {% endblock %}

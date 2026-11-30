@@ -36,6 +36,17 @@ class User(AbstractUser):
     class Meta:
         ordering = ["username"]
 
+    def get_full_name(self):
+        middle = ""
+        try:
+            profile = self.profile
+        except Exception:
+            profile = None
+        if profile is not None:
+            middle = (getattr(profile, "middle_name", None) or "").strip()
+        parts = [self.first_name.strip(), middle, self.last_name.strip()]
+        return " ".join(part for part in parts if part)
+
     def is_student(self) -> bool:
         return self.role == self.Role.STUDENT
 
@@ -46,7 +57,7 @@ class User(AbstractUser):
         return self.role == self.Role.ADMIN or self.is_superuser
 
     def can_process_requests(self) -> bool:
-        """Records personnel and administrators may verify, process, and release."""
+        """Office access: administrators (assign/monitor) and records personnel (process)."""
         return self.role in {self.Role.STAFF, self.Role.ADMIN} or self.is_superuser
 
 
@@ -73,6 +84,7 @@ class Profile(models.Model):
         blank=True,
         help_text="Required for students. Leave empty for staff and administrators.",
     )
+    middle_name = models.CharField(max_length=150, blank=True)
     employee_id = models.CharField(
         max_length=30,
         unique=True,

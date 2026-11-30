@@ -3,6 +3,36 @@
 {% block title %}Reports{% endblock %}
 {% block content %}
 <div class="my-6"><h4 class="mb-0 font-medium">Processing reports</h4></div>
+<div class="grid grid-cols-12 gap-x-6 mb-6">
+  <div class="xl:col-span-4 col-span-12">
+    <div class="box office-kpi-card">
+      <div class="box-body">
+        <p class="text-textmuted text-xs uppercase tracking-wide mb-1">Average turnaround time</p>
+        <p class="office-kpi-value mb-1">{{ average_turnaround_label }}</p>
+        <p class="text-textmuted text-sm mb-0">
+          Based on {{ released_for_turnaround }} released request{{ released_for_turnaround|pluralize }}
+          (submitted → released).
+        </p>
+      </div>
+    </div>
+  </div>
+  <div class="xl:col-span-4 col-span-12">
+    <div class="box office-kpi-card">
+      <div class="box-body">
+        <p class="text-textmuted text-xs uppercase tracking-wide mb-1">Total requests</p>
+        <p class="office-kpi-value mb-0">{{ total_requests }}</p>
+      </div>
+    </div>
+  </div>
+  <div class="xl:col-span-4 col-span-12">
+    <div class="box office-kpi-card">
+      <div class="box-body">
+        <p class="text-textmuted text-xs uppercase tracking-wide mb-1">Average hours</p>
+        <p class="office-kpi-value mb-0">{% if average_hours is not None %}{{ average_hours }} h{% else %}—{% endif %}</p>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="grid grid-cols-12 gap-x-6">
   <div class="xl:col-span-7 col-span-12">
     <div class="box">

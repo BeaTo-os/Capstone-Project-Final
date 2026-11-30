@@ -1,0 +1,16 @@
+<div class="office-form-grid">
+  <div class="office-form-field office-form-field-full mb-3">
+    <label class="form-label" for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+    {{ form.name }}
+  </div>
+  <div class="office-form-field office-form-field-full mb-3">
+    <label class="form-label" for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>
+    {{ form.description }}
+  </div>
+  <div class="office-form-field office-form-field-full mb-1">
+    <div class="form-check">
+      {{ form.is_mandatory }}
+      <label class="form-check-label" for="{{ form.is_mandatory.id_for_label }}">{{ form.is_mandatory.label }}</label>
+    </div>
+  </div>
+</div>

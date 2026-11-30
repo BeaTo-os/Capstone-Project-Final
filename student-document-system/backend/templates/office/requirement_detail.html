@@ -1,0 +1,27 @@
+{% extends "office/base.html" %}
+{% block title %}{{ requirement.name }}{% endblock %}
+{% block content %}
+<div class="my-6 flex justify-between items-center">
+  <h4 class="mb-0 font-medium">{{ requirement.name }}</h4>
+  {% if request.user.is_administrator %}
+  <div class="flex gap-2">
+    <a class="ti-btn ti-btn-primary-full !mb-0" href="{% url 'office:requirement-edit' requirement.pk %}">Edit</a>
+    <form method="post" action="{% url 'office:requirement-delete' requirement.pk %}" onsubmit="return confirm('Delete this requirement?');">
+      {% csrf_token %}
+      <button class="ti-btn ti-btn-danger-full !mb-0" type="submit">Delete</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+<div class="box">
+  <div class="box-header"><div class="box-title">Requirement details</div></div>
+  <div class="box-body">
+    <p>Requirement name: <strong>{{ requirement.name }}</strong></p>
+    <p>Description: {{ requirement.description|default:"—" }}</p>
+    <p>Associated document type: <a class="text-primary" href="{% url 'office:document-type-detail' requirement.document_type_id %}">{{ requirement.document_type.name }}</a></p>
+    <p>Required or optional: {% if requirement.is_mandatory %}Required{% else %}Optional{% endif %}</p>
+    <p>Allowed extensions: {{ requirement.allowed_extensions }}</p>
+    <p>Max file size: {{ requirement.max_file_size_mb }} MB</p>
+  </div>
+</div>
+{% endblock %}

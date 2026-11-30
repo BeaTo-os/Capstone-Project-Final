@@ -31,6 +31,7 @@ class DocumentTypeSerializer(serializers.ModelSerializer):
             "description",
             "guidelines",
             "processing_days",
+            "fee",
             "is_active",
             "requirements",
             "created_at",

@@ -9,12 +9,14 @@ import 'equipment_catalog_screen.dart';
 import 'notifications_profile_screens.dart';
 import 'reservation_screens.dart';
 import 'scanner_screen.dart';
+import '../widgets/common.dart';
 
 class _Tab {
-  const _Tab(this.key, this.label, this.icon);
+  const _Tab(this.key, this.label, this.icon, this.selectedIcon);
   final String key;
   final String label;
   final IconData icon;
+  final IconData selectedIcon;
 }
 
 /// Role-based navigation shell (borrower vs. custodian/administrator).
@@ -30,19 +32,19 @@ class _HomeShellState extends State<HomeShell> {
   int _unread = 0;
 
   static const _borrowerTabs = [
-    _Tab('home', 'Home', Icons.dashboard_outlined),
-    _Tab('equipment', 'Equipment', Icons.devices_other),
-    _Tab('reservations', 'Reservations', Icons.event_note),
-    _Tab('borrowings', 'Borrowings', Icons.swap_horiz),
-    _Tab('profile', 'Profile', Icons.person_outline),
+    _Tab('home', 'Home', Icons.home_outlined, Icons.home_rounded),
+    _Tab('equipment', 'Equipment', Icons.inventory_2_outlined, Icons.inventory_2),
+    _Tab('reservations', 'Reservations', Icons.event_note_outlined, Icons.event_note),
+    _Tab('borrowings', 'Borrowings', Icons.swap_horiz, Icons.swap_horizontal_circle),
+    _Tab('profile', 'Profile', Icons.person_outline, Icons.person),
   ];
 
   static const _staffTabs = [
-    _Tab('home', 'Dashboard', Icons.dashboard_outlined),
-    _Tab('equipment', 'Equipment', Icons.devices_other),
-    _Tab('reservations', 'Approvals', Icons.fact_check_outlined),
-    _Tab('borrowings', 'Borrowings', Icons.swap_horiz),
-    _Tab('profile', 'Profile', Icons.person_outline),
+    _Tab('home', 'Dashboard', Icons.space_dashboard_outlined, Icons.space_dashboard),
+    _Tab('equipment', 'Equipment', Icons.inventory_2_outlined, Icons.inventory_2),
+    _Tab('reservations', 'Approvals', Icons.fact_check_outlined, Icons.fact_check),
+    _Tab('borrowings', 'Borrowings', Icons.swap_horiz, Icons.swap_horizontal_circle),
+    _Tab('profile', 'Profile', Icons.person_outline, Icons.person),
   ];
 
   @override
@@ -97,7 +99,19 @@ class _HomeShellState extends State<HomeShell> {
     final tab = tabs[_index];
     return Scaffold(
       appBar: AppBar(
-        title: Text(tab.key == 'home' ? 'UniEquip' : tab.label),
+        title: tab.key == 'home'
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const BrandMark(size: 32),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text('UniEquip',
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge),
+                  ),
+                ],
+              )
+            : Text(tab.label),
         actions: [
           IconButton(
             tooltip: 'Scan QR code',
@@ -107,14 +121,15 @@ class _HomeShellState extends State<HomeShell> {
             ),
           ),
           IconButton(
-            tooltip: 'Notifications',
+            tooltip: _unread > 0 ? 'Notifications, $_unread unread' : 'Notifications',
             onPressed: _openNotifications,
             icon: Badge(
               isLabelVisible: _unread > 0,
-              label: Text('$_unread'),
+              label: Text(_unread > 99 ? '99+' : '$_unread'),
               child: const Icon(Icons.notifications_none),
             ),
           ),
+          const SizedBox(width: 4),
         ],
       ),
       body: KeyedSubtree(key: ValueKey('${user.id}-${tab.key}'), child: _body(tab.key, user.isStaff)),
@@ -125,7 +140,8 @@ class _HomeShellState extends State<HomeShell> {
           _refreshUnread();
         },
         destinations: [
-          for (final t in tabs) NavigationDestination(icon: Icon(t.icon), label: t.label),
+          for (final t in tabs)
+            NavigationDestination(icon: Icon(t.icon), selectedIcon: Icon(t.selectedIcon), label: t.label),
         ],
       ),
     );

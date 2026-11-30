@@ -18,6 +18,12 @@ class DocumentType(models.Model):
         default=3,
         help_text="Typical number of working days before the document is ready.",
     )
+    fee = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0,
+        help_text="Leave 0 if the document is free of charge.",
+    )
     is_active = models.BooleanField(
         default=True,
         help_text="Inactive types stay in history but cannot be requested.",

@@ -1,6 +1,8 @@
+import tempfile
+
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 
 from catalog.models import DocumentType
 from records.models import DocumentRequest, ReleaseRecord, RequestHistory
@@ -20,6 +22,9 @@ class WorkflowRuleTests(SimpleTestCase):
     def test_rejection_from_verification_is_allowed(self):
         validate_transition(RequestStatus.UNDER_VERIFICATION, RequestStatus.REJECTED)
 
+    def test_return_for_correction_is_allowed(self):
+        validate_transition(RequestStatus.UNDER_VERIFICATION, RequestStatus.SUBMITTED)
+
     def test_skipping_a_step_is_blocked(self):
         with self.assertRaises(ValidationError):
             validate_transition(RequestStatus.SUBMITTED, RequestStatus.RELEASED)
@@ -31,6 +36,8 @@ class WorkflowRuleTests(SimpleTestCase):
 
 class DocumentRequestTests(TestCase):
     def setUp(self):
+        media_dir = self.enterContext(tempfile.TemporaryDirectory())
+        self.enterContext(override_settings(MEDIA_ROOT=media_dir))
         self.student = User.objects.create_user(
             username="student1",
             password="TestPass123",
@@ -45,6 +52,11 @@ class DocumentRequestTests(TestCase):
         )
         self.staff.profile.employee_id = "EMP-001"
         self.staff.profile.save()
+        self.admin = User.objects.create_user(
+            username="admin1",
+            password="TestPass123",
+            role=User.Role.ADMIN,
+        )
         self.document_type = DocumentType.objects.create(
             code="coe",
             name="Certificate of Enrollment",
@@ -54,12 +66,14 @@ class DocumentRequestTests(TestCase):
         )
 
     def _submit(self):
-        return DocumentRequest.create_for_student(
+        request = DocumentRequest.create_for_student(
             student=self.student,
             document_type=self.document_type,
             copies=2,
             purpose="Scholarship application",
         )
+        request.assign_to(staff=self.staff, assigned_by=self.admin, notes="Triage")
+        return request
 
     def test_request_number_format(self):
         request = self._submit()
@@ -89,6 +103,7 @@ class DocumentRequestTests(TestCase):
             statuses,
             [
                 RequestStatus.SUBMITTED,
+                RequestStatus.SUBMITTED,  # assignment history keeps same status
                 RequestStatus.UNDER_VERIFICATION,
                 RequestStatus.FOR_PROCESSING,
                 RequestStatus.READY_FOR_RELEASE,
@@ -101,3 +116,61 @@ class DocumentRequestTests(TestCase):
         request.transition(new_status=RequestStatus.UNDER_VERIFICATION, user=self.staff)
         with self.assertRaises(ValidationError):
             request.transition(new_status=RequestStatus.REJECTED, user=self.staff, notes="")
+
+    def test_staff_cannot_assign_requests(self):
+        request = DocumentRequest.create_for_student(
+            student=self.student,
+            document_type=self.document_type,
+            copies=1,
+            purpose="Clearance",
+        )
+        with self.assertRaises(PermissionDenied):
+            request.assign_to(staff=self.staff, assigned_by=self.staff, notes="Should fail")
+
+    def test_admin_cannot_verify_process_or_release(self):
+        request = self._submit()
+        with self.assertRaises(PermissionDenied):
+            request.transition(
+                new_status=RequestStatus.UNDER_VERIFICATION,
+                user=self.admin,
+                notes="Admin should not process",
+            )
+
+    def test_return_for_corrections_and_student_resubmit(self):
+        from catalog.models import DocumentRequirement
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        from records.models import RequestAttachment
+
+        requirement = DocumentRequirement.objects.create(
+            document_type=self.document_type,
+            name="School ID",
+            description="Clear photo",
+            is_mandatory=True,
+        )
+        request = self._submit()
+        RequestAttachment.objects.create(
+            request=request,
+            requirement=requirement,
+            file=SimpleUploadedFile("id.pdf", b"%PDF-1.4 id", content_type="application/pdf"),
+            original_name="id.pdf",
+            file_size=12,
+        )
+        request.transition(new_status=RequestStatus.UNDER_VERIFICATION, user=self.staff, notes="Checking")
+        request.return_for_correction(user=self.staff, notes="Blurry School ID, please re-upload")
+        request.refresh_from_db()
+        self.assertEqual(request.status, RequestStatus.SUBMITTED)
+        self.assertTrue(request.awaiting_student_correction)
+
+        RequestAttachment.objects.filter(request=request).delete()
+        RequestAttachment.objects.create(
+            request=request,
+            requirement=requirement,
+            file=SimpleUploadedFile("id-clear.pdf", b"%PDF-1.4 clear", content_type="application/pdf"),
+            original_name="id-clear.pdf",
+            file_size=14,
+        )
+        request.resubmit_corrections(user=self.student)
+        request.refresh_from_db()
+        self.assertEqual(request.status, RequestStatus.UNDER_VERIFICATION)
+        self.assertFalse(request.awaiting_student_correction)

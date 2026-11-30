@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../config/api_config.dart';
+import '../config/theme.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/common.dart';
 
@@ -27,6 +28,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
     final auth = context.read<AuthProvider>();
     await auth.login(_username.text, _password.text);
   }
@@ -34,85 +36,127 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+        child: Center(          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Icon(Icons.precision_manufacturing, size: 64, color: scheme.primary),
-                    const SizedBox(height: 12),
-                    Text(
-                      'UniEquip',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context)
-                          .textTheme
-                          .headlineMedium
-                          ?.copyWith(fontWeight: FontWeight.bold, color: scheme.primary),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'University Equipment Inventory, Reservation & Borrowing',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey),
-                    ),
-                    const SizedBox(height: 28),
-                    if (auth.sessionNotice != null)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Text(auth.sessionNotice!, style: const TextStyle(color: Colors.orange)),
+              child: AutofillGroup(
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Center(child: BrandMark(size: 64)),
+                      const SizedBox(height: 20),
+                      Text('UniEquip', textAlign: TextAlign.center, style: theme.textTheme.headlineSmall),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Reserve, borrow and return university equipment',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(color: AppTheme.mutedOf(context)),
                       ),
-                    TextFormField(
-                      key: const Key('login_username'),
-                      controller: _username,
-                      textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.username],
-                      decoration: const InputDecoration(labelText: 'Username', prefixIcon: Icon(Icons.person_outline)),
-                      validator: (v) => Validators.required(v, 'Username'),
-                    ),
-                    const SizedBox(height: 14),
-                    TextFormField(
-                      key: const Key('login_password'),
-                      controller: _password,
-                      obscureText: _obscure,
-                      onFieldSubmitted: (_) => _submit(),
-                      autofillHints: const [AutofillHints.password],
-                      decoration: InputDecoration(
-                        labelText: 'Password',
-                        prefixIcon: const Icon(Icons.lock_outline),
-                        suffixIcon: IconButton(
-                          icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
-                          onPressed: () => setState(() => _obscure = !_obscure),
+                      const SizedBox(height: 28),
+                      Card(
+                        margin: EdgeInsets.zero,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text('Sign in', style: theme.textTheme.titleLarge),
+                              const SizedBox(height: 4),
+                              Text('Use your university account.',
+                                  style: theme.textTheme.bodyMedium?.copyWith(color: AppTheme.mutedOf(context))),
+                              const SizedBox(height: 20),
+                              if (auth.sessionNotice != null) ...[
+                                InlineBanner(
+                                  icon: Icons.info_outline,
+                                  color: AppTheme.tone(context, AppTheme.warning),
+                                  text: auth.sessionNotice!,
+                                ),
+                                const SizedBox(height: 14),
+                              ],
+                              TextFormField(
+                                key: const Key('login_username'),
+                                controller: _username,
+                                textInputAction: TextInputAction.next,
+                                autocorrect: false,
+                                enableSuggestions: false,
+                                keyboardType: TextInputType.text,
+                                autofillHints: const [AutofillHints.username],
+                                decoration: const InputDecoration(
+                                  labelText: 'Username',
+                                  prefixIcon: Icon(Icons.person_outline),
+                                ),
+                                validator: (v) => Validators.required(v, 'Username'),
+                              ),
+                              const SizedBox(height: 14),
+                              TextFormField(
+                                key: const Key('login_password'),
+                                controller: _password,
+                                obscureText: _obscure,
+                                textInputAction: TextInputAction.done,
+                                onFieldSubmitted: (_) => _submit(),
+                                autofillHints: const [AutofillHints.password],
+                                decoration: InputDecoration(
+                                  labelText: 'Password',
+                                  prefixIcon: const Icon(Icons.lock_outline),
+                                  suffixIcon: IconButton(
+                                    tooltip: _obscure ? 'Show password' : 'Hide password',
+                                    icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                                    onPressed: () => setState(() => _obscure = !_obscure),
+                                  ),
+                                ),
+                                validator: (v) => Validators.required(v, 'Password'),
+                              ),
+                              if (auth.error != null) ...[
+                                const SizedBox(height: 14),
+                                InlineBanner(
+                                  icon: Icons.error_outline,
+                                  color: scheme.error,
+                                  text: auth.error!,
+                                  textKey: const Key('login_error'),
+                                ),
+                              ],
+                              const SizedBox(height: 20),
+                              FilledButton(
+                                key: const Key('login_submit'),
+                                onPressed: auth.busy ? null : _submit,
+                                child: auth.busy
+                                    ? SizedBox(
+                                        height: 22,
+                                        width: 22,
+                                        child: CircularProgressIndicator(strokeWidth: 2.5, color: scheme.onPrimary),
+                                      )
+                                    : const Text('Sign In'),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                      validator: (v) => Validators.required(v, 'Password'),
-                    ),
-                    if (auth.error != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: Text(auth.error!,
-                            key: const Key('login_error'), style: TextStyle(color: scheme.error)),
+                      const SizedBox(height: 20),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.dns_outlined, size: 14, color: AppTheme.mutedOf(context)),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              'Server: ${ApiConfig.baseUrl}',
+                              textAlign: TextAlign.center,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(color: AppTheme.mutedOf(context)),
+                            ),
+                          ),
+                        ],
                       ),
-                    const SizedBox(height: 20),
-                    FilledButton(
-                      key: const Key('login_submit'),
-                      onPressed: auth.busy ? null : _submit,
-                      child: auth.busy
-                          ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Text('Sign In'),
-                    ),
-                    const SizedBox(height: 16),
-                    Text('API: ${ApiConfig.baseUrl}',
-                        textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: Colors.grey)),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

@@ -7,12 +7,21 @@
     <div class="box">
       <div class="box-header"><div class="box-title">Profile</div></div>
       <div class="box-body">
-        <form method="post">{% csrf_token %}
+        <form method="post">
+          {% csrf_token %}
           <input type="hidden" name="form_name" value="profile">
-          {% for field in settings_form %}
-          <div class="mb-3"><label class="form-label">{{ field.label }}</label>{{ field }}</div>
-          {% endfor %}
-          <button class="ti-btn ti-btn-primary-full">Save profile</button>
+          <div class="office-form-grid">
+            {% for field in settings_form %}
+            <div class="office-form-field mb-3">
+              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<div class="text-danger text-sm">{{ field.errors.0 }}</div>{% endif %}
+            </div>
+            {% endfor %}
+          </div>
+          <div class="office-form-actions">
+            <button class="ti-btn ti-btn-primary-full !mb-0" type="submit">Save profile</button>
+          </div>
         </form>
       </div>
     </div>
@@ -21,12 +30,21 @@
     <div class="box">
       <div class="box-header"><div class="box-title">Change password</div></div>
       <div class="box-body">
-        <form method="post">{% csrf_token %}
+        <form method="post">
+          {% csrf_token %}
           <input type="hidden" name="form_name" value="password">
-          {% for field in password_form %}
-          <div class="mb-3"><label class="form-label">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="text-danger">{{ field.errors.0 }}</div>{% endif %}</div>
-          {% endfor %}
-          <button class="ti-btn ti-btn-primary-full">Update password</button>
+          <div class="office-form-grid">
+            {% for field in password_form %}
+            <div class="office-form-field office-form-field-full mb-3">
+              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<div class="text-danger text-sm">{{ field.errors.0 }}</div>{% endif %}
+            </div>
+            {% endfor %}
+          </div>
+          <div class="office-form-actions">
+            <button class="ti-btn ti-btn-primary-full !mb-0" type="submit">Update password</button>
+          </div>
         </form>
       </div>
     </div>
