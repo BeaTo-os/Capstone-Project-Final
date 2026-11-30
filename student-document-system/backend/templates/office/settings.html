@@ -1,0 +1,35 @@
+{% extends "office/base.html" %}
+{% block title %}User settings{% endblock %}
+{% block content %}
+<div class="my-6"><h4 class="mb-0 font-medium">User settings</h4></div>
+<div class="grid grid-cols-12 gap-x-6">
+  <div class="xl:col-span-6 col-span-12">
+    <div class="box">
+      <div class="box-header"><div class="box-title">Profile</div></div>
+      <div class="box-body">
+        <form method="post">{% csrf_token %}
+          <input type="hidden" name="form_name" value="profile">
+          {% for field in settings_form %}
+          <div class="mb-3"><label class="form-label">{{ field.label }}</label>{{ field }}</div>
+          {% endfor %}
+          <button class="ti-btn ti-btn-primary-full">Save profile</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="xl:col-span-6 col-span-12">
+    <div class="box">
+      <div class="box-header"><div class="box-title">Change password</div></div>
+      <div class="box-body">
+        <form method="post">{% csrf_token %}
+          <input type="hidden" name="form_name" value="password">
+          {% for field in password_form %}
+          <div class="mb-3"><label class="form-label">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="text-danger">{{ field.errors.0 }}</div>{% endif %}</div>
+          {% endfor %}
+          <button class="ti-btn ti-btn-primary-full">Update password</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

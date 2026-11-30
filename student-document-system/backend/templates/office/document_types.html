@@ -1,0 +1,26 @@
+{% extends "office/base.html" %}
+{% block title %}Document Types{% endblock %}
+{% block content %}
+<div class="my-6 flex justify-between">
+  <h4 class="mb-0 font-medium">Document types</h4>
+  {% if request.user.is_administrator %}<a class="ti-btn ti-btn-primary-full" href="{% url 'office:document-type-create' %}">Add type</a>{% endif %}
+</div>
+<div class="box">
+  <div class="box-body !p-0">
+    <table class="table min-w-full">
+      <thead><tr class="border-b"><th class="text-start">Name</th><th class="text-start">Code</th><th class="text-start">Days</th><th class="text-start">Active</th><th></th></tr></thead>
+      <tbody>
+        {% for item in document_types %}
+        <tr class="border-b">
+          <td>{{ item.name }}</td>
+          <td>{{ item.code }}</td>
+          <td>{{ item.processing_days }}</td>
+          <td>{% if item.is_active %}Yes{% else %}No{% endif %}</td>
+          <td>{% if request.user.is_administrator %}<a class="text-primary" href="{% url 'office:document-type-edit' item.pk %}">Edit</a>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

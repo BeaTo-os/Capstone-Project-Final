@@ -1,0 +1,91 @@
+{% load static office_extras %}
+<aside class="app-sidebar" id="sidebar">
+  <div class="main-sidebar-header">
+    <a href="{% url 'office:dashboard' %}" class="header-logo">
+      <img src="{% static 'valex/images/brand-logos/desktop-logo.png' %}" alt="logo" class="desktop-logo">
+      <img src="{% static 'valex/images/brand-logos/toggle-logo.png' %}" alt="logo" class="toggle-logo">
+      <img src="{% static 'valex/images/brand-logos/desktop-dark.png' %}" alt="logo" class="desktop-dark">
+      <img src="{% static 'valex/images/brand-logos/toggle-dark.png' %}" alt="logo" class="toggle-dark">
+      <img src="{% static 'valex/images/brand-logos/desktop-white.png' %}" alt="logo" class="desktop-white">
+    </a>
+  </div>
+  <div class="main-sidebar" id="sidebar-scroll">
+    <nav class="main-menu-container nav nav-pills flex-column sub-open">
+      <ul class="main-menu">
+        <li class="slide__category"><span class="category-name">Main</span></li>
+        <li class="slide">
+          <a href="{% url 'office:dashboard' %}" class="side-menu__item {% nav_active active_page 'dashboard' %}">
+            <svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 24 24"><path d="M0 0h24v24H0V0z" fill="none"/><path d="M3 13h8V3H3v10zm2-8h4v6H5V5zm8 16h8V11h-8v10zm2-8h4v6h-4v-6zM13 3v6h8V3h-8zM3 21h8v-6H3v6z"/></svg>
+            <span class="side-menu__label">Dashboard</span>
+          </a>
+        </li>
+        <li class="slide__category"><span class="category-name">Records</span></li>
+        <li class="slide">
+          <a href="{% url 'office:requests' %}" class="side-menu__item {% nav_active active_page 'requests' %}">
+            <i class="bx bx-file side-menu__icon"></i>
+            <span class="side-menu__label">Document Requests</span>
+          </a>
+        </li>
+        <li class="slide">
+          <a href="{% url 'office:verification' %}" class="side-menu__item {% nav_active active_page 'verification' %}">
+            <i class="bx bx-check-shield side-menu__icon"></i>
+            <span class="side-menu__label">Verification</span>
+          </a>
+        </li>
+        <li class="slide">
+          <a href="{% url 'office:processing' %}" class="side-menu__item {% nav_active active_page 'processing' %}">
+            <i class="bx bx-cog side-menu__icon"></i>
+            <span class="side-menu__label">Processing</span>
+          </a>
+        </li>
+        <li class="slide">
+          <a href="{% url 'office:releases' %}" class="side-menu__item {% nav_active active_page 'releases' %}">
+            <i class="bx bx-export side-menu__icon"></i>
+            <span class="side-menu__label">Release Records</span>
+          </a>
+        </li>
+        <li class="slide__category"><span class="category-name">People</span></li>
+        <li class="slide">
+          <a href="{% url 'office:students' %}" class="side-menu__item {% nav_active active_page 'students' %}">
+            <i class="bx bx-user side-menu__icon"></i>
+            <span class="side-menu__label">Students</span>
+          </a>
+        </li>
+        {% if request.user.is_administrator %}
+        <li class="slide">
+          <a href="{% url 'office:staff' %}" class="side-menu__item {% nav_active active_page 'staff' %}">
+            <i class="bx bx-id-card side-menu__icon"></i>
+            <span class="side-menu__label">Staff</span>
+          </a>
+        </li>
+        {% endif %}
+        <li class="slide__category"><span class="category-name">Catalog</span></li>
+        <li class="slide">
+          <a href="{% url 'office:document-types' %}" class="side-menu__item {% nav_active active_page 'document_types' %}">
+            <i class="bx bx-folder side-menu__icon"></i>
+            <span class="side-menu__label">Document Types</span>
+          </a>
+        </li>
+        <li class="slide">
+          <a href="{% url 'office:requirements' %}" class="side-menu__item {% nav_active active_page 'requirements' %}">
+            <i class="bx bx-list-check side-menu__icon"></i>
+            <span class="side-menu__label">Requirements</span>
+          </a>
+        </li>
+        <li class="slide__category"><span class="category-name">System</span></li>
+        <li class="slide">
+          <a href="{% url 'office:reports' %}" class="side-menu__item {% nav_active active_page 'reports' %}">
+            <i class="bx bx-bar-chart-alt-2 side-menu__icon"></i>
+            <span class="side-menu__label">Reports</span>
+          </a>
+        </li>
+        <li class="slide">
+          <a href="{% url 'office:settings' %}" class="side-menu__item {% nav_active active_page 'settings' %}">
+            <i class="bx bx-slider-alt side-menu__icon"></i>
+            <span class="side-menu__label">User Settings</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</aside>

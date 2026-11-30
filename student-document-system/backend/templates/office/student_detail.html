@@ -1,0 +1,34 @@
+{% extends "office/base.html" %}
+{% load office_extras %}
+{% block title %}{{ student.username }}{% endblock %}
+{% block content %}
+<div class="my-6"><h4 class="mb-0 font-medium">{{ student.get_full_name|default:student.username }}</h4></div>
+<div class="box">
+  <div class="box-header"><div class="box-title">Profile</div></div>
+  <div class="box-body">
+    <p>Student number: <strong>{{ student.profile.student_number|default:"—" }}</strong></p>
+    <p>Course: {{ student.profile.course|default:"—" }}</p>
+    <p>Year: {{ student.profile.get_year_level_display|default:"—" }}</p>
+    <p>Contact: {{ student.profile.contact_number|default:"—" }}</p>
+    <p>Address: {{ student.profile.address|default:"—" }}</p>
+    <p>Email: {{ student.email|default:"—" }}</p>
+  </div>
+</div>
+<div class="box">
+  <div class="box-header"><div class="box-title">Requests</div></div>
+  <div class="box-body !p-0">
+    <table class="table min-w-full">
+      <thead><tr class="border-b"><th class="text-start">Number</th><th class="text-start">Document</th><th class="text-start">Status</th></tr></thead>
+      <tbody>
+        {% for item in requests %}
+        <tr class="border-b">
+          <td><a class="text-primary" href="{% url 'office:request-detail' item.pk %}">{{ item.request_number }}</a></td>
+          <td>{{ item.document_type.name }}</td>
+          <td><span class="badge {{ item.status|status_badge }}">{{ item.status|status_label }}</span></td>
+        </tr>
+        {% empty %}<tr><td colspan="3" class="p-4">No requests.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,123 @@
+{% extends "office/base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="md:flex block items-center justify-between my-6 page-header-breadcrumb">
+  <div>
+    <h4 class="mb-0 text-defaulttextcolor font-medium">Hi, welcome back!</h4>
+    <p class="-mt-[0.2rem] mb-0 text-textmuted">Live records office queue and processing stats</p>
+  </div>
+</div>
+<div class="grid grid-cols-12 gap-x-6">
+  <div class="xl:col-span-3 lg:col-span-6 col-span-12">
+    <div class="box overflow-hidden sales-box bg-primary-gradient !rounded-sm">
+      <div class="px-4 pt-4 pb-4">
+        <h6 class="mb-3 text-[.75rem] font-medium text-fixed-white">PENDING QUEUE</h6>
+        <h4 class="font-bold text-[1.25rem] text-fixed-white">{{ pending_queue }}</h4>
+        <p class="mb-0 text-[.75rem] text-fixed-white opacity-[0.7]">Requests not yet released</p>
+      </div>
+    </div>
+  </div>
+  <div class="xl:col-span-3 lg:col-span-6 col-span-12">
+    <div class="box overflow-hidden sales-card bg-warning-gradient !rounded-sm">
+      <div class="px-4 pt-4 pb-4">
+        <h6 class="mb-3 text-[.75rem] font-medium text-fixed-white">UNDER VERIFICATION</h6>
+        <h4 class="text-[1.25rem] font-bold text-fixed-white">{{ verification_count }}</h4>
+        <p class="mb-0 text-[.75rem] text-fixed-white opacity-[0.7]">Waiting for completeness check</p>
+      </div>
+    </div>
+  </div>
+  <div class="xl:col-span-3 lg:col-span-6 col-span-12">
+    <div class="box overflow-hidden sales-card bg-success-gradient !rounded-sm">
+      <div class="px-4 pt-4 pb-4">
+        <h6 class="mb-3 text-[.75rem] font-medium text-fixed-white">RELEASED THIS MONTH</h6>
+        <h4 class="text-[1.25rem] font-bold text-fixed-white">{{ released_this_month }}</h4>
+        <p class="mb-0 text-[.75rem] text-fixed-white opacity-[0.7]">Completed releases</p>
+      </div>
+    </div>
+  </div>
+  <div class="xl:col-span-3 lg:col-span-6 col-span-12">
+    <div class="box overflow-hidden sales-card bg-danger-gradient !rounded-sm">
+      <div class="px-4 pt-4 pb-4">
+        <h6 class="mb-3 text-[.75rem] font-medium text-fixed-white">AVG TURNAROUND</h6>
+        <h4 class="text-[1.25rem] font-bold text-fixed-white">{% if average_hours %}{{ average_hours }} h{% else %}—{% endif %}</h4>
+        <p class="mb-0 text-[.75rem] text-fixed-white opacity-[0.7]">Submit to release</p>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="grid grid-cols-12 gap-x-6">
+  <div class="xl:col-span-7 col-span-12">
+    <div class="box">
+      <div class="box-header">
+        <h4 class="box-title mb-0">Requests by status</h4>
+      </div>
+      <div class="box-body">
+        <div id="statusChart"></div>
+      </div>
+    </div>
+  </div>
+  <div class="xl:col-span-5 col-span-12">
+    <div class="box">
+      <div class="box-header">
+        <h4 class="box-title mb-0">Office snapshot</h4>
+      </div>
+      <div class="box-body">
+        <p>Total requests: <strong>{{ total_requests }}</strong></p>
+        <p>Students: <strong>{{ student_count }}</strong></p>
+        <p>Records personnel: <strong>{{ staff_count }}</strong></p>
+        <p>Ready for release: <strong>{{ ready_count }}</strong></p>
+        <p>Rejected: <strong>{{ rejected_count }}</strong></p>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="grid grid-cols-12 gap-x-6">
+  <div class="col-span-12">
+    <div class="box">
+      <div class="box-header">
+        <h4 class="box-title mb-0">Recent requests</h4>
+      </div>
+      <div class="box-body !p-0">
+        <div class="table-responsive">
+          <table class="table whitespace-nowrap min-w-full">
+            <thead>
+              <tr class="border-b border-defaultborder">
+                <th class="text-start">Request No.</th>
+                <th class="text-start">Student</th>
+                <th class="text-start">Document</th>
+                <th class="text-start">Status</th>
+                <th class="text-start">Submitted</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% load office_extras %}
+              {% for item in recent_requests %}
+              <tr class="border-b border-defaultborder">
+                <td><a class="text-primary" href="{% url 'office:request-detail' item.pk %}">{{ item.request_number }}</a></td>
+                <td>{{ item.student.get_username }}</td>
+                <td>{{ item.document_type.name }}</td>
+                <td><span class="badge {{ item.status|status_badge }}">{{ item.status|status_label }}</span></td>
+                <td>{{ item.submitted_at|date:"M d, Y H:i" }}</td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="5" class="text-center p-4 text-textmuted">No requests yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+  new ApexCharts(document.querySelector("#statusChart"), {
+    chart: { type: "bar", height: 320, toolbar: { show: false } },
+    series: [{ name: "Requests", data: {{ chart_counts|safe }} }],
+    xaxis: { categories: {{ chart_labels|safe }} },
+    colors: ["#845adf"],
+    dataLabels: { enabled: false }
+  }).render();
+</script>
+{% endblock %}

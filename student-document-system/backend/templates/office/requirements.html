@@ -1,0 +1,25 @@
+{% extends "office/base.html" %}
+{% block title %}Requirements{% endblock %}
+{% block content %}
+<div class="my-6 flex justify-between">
+  <h4 class="mb-0 font-medium">Document requirements</h4>
+  {% if request.user.is_administrator %}<a class="ti-btn ti-btn-primary-full" href="{% url 'office:requirement-create' %}">Add requirement</a>{% endif %}
+</div>
+<div class="box">
+  <div class="box-body !p-0">
+    <table class="table min-w-full">
+      <thead><tr class="border-b"><th class="text-start">Document</th><th class="text-start">Requirement</th><th class="text-start">Mandatory</th><th></th></tr></thead>
+      <tbody>
+        {% for item in requirements %}
+        <tr class="border-b">
+          <td>{{ item.document_type.name }}</td>
+          <td>{{ item.name }}</td>
+          <td>{% if item.is_mandatory %}Yes{% else %}No{% endif %}</td>
+          <td>{% if request.user.is_administrator %}<a class="text-primary" href="{% url 'office:requirement-edit' item.pk %}">Edit</a>{% endif %}</td>
+        </tr>
+        {% empty %}<tr><td colspan="4" class="p-4">No requirements yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

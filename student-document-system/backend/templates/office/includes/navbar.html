@@ -1,0 +1,67 @@
+{% load static %}
+<header class="app-header">
+  <nav class="main-header" aria-label="Global">
+    <div class="main-header-container !px-[0.85rem]">
+      <div class="header-content-left">
+        <div class="header-element">
+          <div class="horizontal-logo">
+            <a href="{% url 'office:dashboard' %}" class="header-logo">
+              <img src="{% static 'valex/images/brand-logos/desktop-logo.png' %}" alt="logo" class="desktop-logo">
+              <img src="{% static 'valex/images/brand-logos/toggle-logo.png' %}" alt="logo" class="toggle-logo">
+              <img src="{% static 'valex/images/brand-logos/desktop-dark.png' %}" alt="logo" class="desktop-dark">
+              <img src="{% static 'valex/images/brand-logos/toggle-dark.png' %}" alt="logo" class="toggle-dark">
+              <img src="{% static 'valex/images/brand-logos/desktop-white.png' %}" alt="logo" class="desktop-white">
+            </a>
+          </div>
+        </div>
+        <div class="header-element !items-center">
+          <a aria-label="Hide Sidebar" class="sidemenu-toggle animated-arrow header-link hor-toggle horizontal-navtoggle inline-flex items-center" href="javascript:void(0);">
+            <i class="header-icon fe fe-align-left"></i>
+          </a>
+          <div class="main-header-center hidden lg:block">
+            <form action="{% url 'office:requests' %}" method="get">
+              <input class="form-control placeholder:!text-headerprimecolor" name="q" placeholder="Search request number..." type="search">
+              <button class="btn" type="submit"><i class="fa fa-search hidden md:block opacity-[0.5]"></i></button>
+            </form>
+          </div>
+        </div>
+      </div>
+      <div class="header-content-right">
+        <div class="header-element">
+          <a href="{% url 'office:requests' %}" class="header-link">
+            <i class="fe fe-bell header-link-icon"></i>
+            {% if unread_count %}
+            <span class="flex absolute h-5 w-5 -top-[0.25rem] end-0">
+              <span class="relative inline-flex rounded-full h-4 w-4 bg-danger text-[0.6rem] text-white items-center justify-center">{{ unread_count }}</span>
+            </span>
+            {% endif %}
+          </a>
+        </div>
+        <div class="header-element md:!px-[0.5rem] px-2 hs-dropdown profile-dropdown !items-center ti-dropdown [--placement:bottom-left]">
+          <button id="dropdown-profile" type="button" class="hs-dropdown-toggle ti-dropdown-toggle !gap-2 !p-0 flex-shrink-0 me-0 !rounded-full !shadow-none text-xs align-middle !border-0">
+            <img class="inline-block rounded-full" src="{% static 'valex/images/faces/6.jpg' %}" width="37" height="37" alt="profile">
+          </button>
+          <div class="main-header-dropdown !-mt-2 !p-0 hs-dropdown-menu ti-dropdown-menu bg-white !border-0 hidden !m-0" aria-labelledby="dropdown-profile">
+            <ul class="dropdown-menu pt-0 header-profile-dropdown dropdown-menu-end main-profile-menu">
+              <li>
+                <div class="main-header-profile bg-primary menu-header-content text-white">
+                  <div class="my-auto">
+                    <h6 class="mb-0 leading-none text-white">{{ request.user.get_full_name|default:request.user.username }}</h6>
+                    <span class="text-[.6875rem] opacity-[0.7] leading-none">{{ request.user.get_role_display }}</span>
+                  </div>
+                </div>
+              </li>
+              <li><a class="dropdown-item text-defaulttextcolor flex" href="{% url 'office:settings' %}"><i class="bx bx-cog text-[1.125rem] me-2 opacity-[0.7]"></i>Settings</a></li>
+              <li>
+                <form method="post" action="{% url 'office:logout' %}">
+                  {% csrf_token %}
+                  <button type="submit" class="dropdown-item text-defaulttextcolor !rounded-bl-md !rounded-br-md flex w-full"><i class="bx bx-log-out text-[1.125rem] me-2 opacity-[0.7]"></i>Sign Out</button>
+                </form>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+</header>
