@@ -1,0 +1,11 @@
+# Cursor IDE workspace settings (not project source)
+.cursor/
+
+# Flutter build-cache output that was never part of the source code
+**/build_onedrive/
+
+# Local staging copy from an earlier attempt (its content is already in the repo)
+Capstone-Project-Final/
+
+# Nested git metadata must never be committed as files
+**/.git/
